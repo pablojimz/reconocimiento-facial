@@ -1,0 +1,43 @@
+{
+ "aug_original": 1.0,
+ "aug_mixup": 0.226,
+ "aug_cutmix": 0.381,
+ "aug_erasing": 0.572,
+ "aug_dpap": 0.995,
+ "dom_maeb": [
+  [
+   9,
+   11
+  ],
+  [
+   6,
+   7
+  ],
+  [
+   9,
+   0
+  ],
+  [
+   7,
+   1
+  ],
+  [
+   2,
+   11
+  ],
+  [
+   1,
+   9
+  ],
+  [
+   1,
+   7
+  ]
+ ],
+ "dp_maeb": 0.955,
+ "dp_falete": 0.953,
+ "dp_keanu": 0.957,
+ "ent_nitida": -418.5,
+ "ent_borrosa": -388.6,
+ "ent_oscura": -417.9
+}
