@@ -370,7 +370,7 @@ for k, pts in rows.items():
     for i, (v, ok, n) in enumerate(sorted(pts)):
         y = RY[k] + (((i % 3) - 1) * 16 if k != 'imp' else 0)
         fill = '#8E5A53' if k == 'imp' else '#8A9087' if k == 'unk' else '#123624' if ok else '#E0B9B4'
-        svg.append(f'<circle class="sdot {k}" cx="{px(v):.1f}" cy="{y}" r="11" fill="{fill}" stroke="#fff" stroke-width="2.5"><title>{html.escape(n)}: {fmt(v)}</title></circle>')
+        svg.append(f'<circle class="sdot {k} off" cx="{px(v):.1f}" cy="{y}" r="11" fill="{fill}" stroke="#fff" stroke-width="2.5"/>')
 svg.append('</svg>')
 labels = [('ctrl', 'Controles'), ('gen', 'Casos de estrés'), ('unk', 'No inscritos'), ('imp', 'Suplantaciones')]
 lab = ''.join(f'<p class="row-l a" style="--i:3;left:96px;top:{CT+RY[k]-14}px">{a}</p>' for k, a in labels)

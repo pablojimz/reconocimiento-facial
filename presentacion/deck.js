@@ -384,7 +384,7 @@
       const rows = ['ctrl', 'gen', 'unk', 'imp'];
       const all = $$('#scores .sdot'); const anns = $$('#scoresAnn .ann');
       const reset = () => { all.forEach((d) => d.classList.add('off')); anns.forEach((a) => (a.style.opacity = 0)); };
-      onLeave(() => { all.forEach((d) => d.classList.remove('off')); anns.forEach((a) => (a.style.opacity = 1)); });
+      onLeave(() => { all.forEach((d) => d.classList.add('off')); anns.forEach((a) => { a.style.transition = ''; a.style.opacity = ''; }); });
       reset();
       let seed = 3; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
       all.forEach((d) => later(() => d.classList.remove('off'), 300 + rnd() * 2600));

@@ -406,3 +406,7 @@ svg.dia .ts { font-size: 18px; font-weight: 500; fill: var(--on-surface-variant)
 /* Consultas: aparecen en su sitio en vez de caer */
 .sdot { transition: opacity .35s, transform .45s cubic-bezier(.34, 1.56, .64, 1); }
 .sdot.off { opacity: 0; transform: scale(.2); }
+/* Números de los ejes y anotaciones: entran con el resto, no antes */
+.axis-t { opacity: 0; transition: opacity .45s var(--std); }
+.slide.on .axis-t { opacity: 1; transition-delay: .55s; }
+#scoresAnn .ann { opacity: 0; }
