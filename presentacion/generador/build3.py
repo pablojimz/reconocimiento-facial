@@ -283,7 +283,7 @@ slide(head('DPAP: amplitud y fase', 'DPAP trata cada parche dominante, elegido p
 
 chain = [('Contraseña', 'la introduce el operador'), ('Clave maestra', 'aleatoria; scrypt la protege con la contraseña'),
          ('Claves derivadas', 'HKDF-SHA-256: una para el catálogo y una por identidad'), ('Plantilla cifrada', 'AES-256-GCM cifra y autentica')]
-ch = '<span class="ar"></span>'.join(f'<div class="st"><p class="title">{t}</p><p class="body">{b}</p></div>' for t, b in chain)
+ch = '<span class="ar">→</span>'.join(f'<div class="st"><p class="title">{t}</p><p class="body">{b}</p></div>' for t, b in chain)
 slide(head('Protección de las plantillas', 'Las plantillas y el catálogo se guardan <b>cifrados</b>. La contraseña no cifra los datos directamente: <b>desbloquea una clave maestra</b>, de la que se deriva <b>una clave distinta para cada persona</b>.') + f'''
 <div class="chain a abs" id="keyChain" style="--i:2;left:96px;width:1408px;top:280px;--sth:130px">{ch}</div>
 <div class="abs a" style="--i:3;left:96px;top:500px;width:1408px">
