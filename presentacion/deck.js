@@ -30,7 +30,8 @@
 
   /* Lienzo nítido: tamaño CSS fijo en píxeles del escenario, resolución ×2 */
   const canvas2d = (c) => {
-    const w = +c.getAttribute('width'), h = +c.getAttribute('height');
+    if (!c.dataset.w) { c.dataset.w = c.getAttribute('width'); c.dataset.h = c.getAttribute('height'); }
+    const w = +c.dataset.w, h = +c.dataset.h;
     if (!c.dataset.ready) { c.style.width = w + 'px'; c.style.height = h + 'px'; c.width = w * 2; c.height = h * 2; c.dataset.ready = 1; }
     const x = c.getContext('2d'); x.setTransform(2, 0, 0, 2, 0, 0); return [x, w, h];
   };
