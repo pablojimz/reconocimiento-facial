@@ -76,10 +76,10 @@ def brujula(cx, cy, R=165):
 
 # ================================================================== 1 portada
 slide(f'''
-<div class="hd" style="top:150px;right:640px">
-  <p class="p26 a" style="--i:0">Sistemas Biométricos. Grupo Maeb</p>
-  <h1 class="a" style="--i:1;margin-top:14px;font:700 74px/1.04 var(--display);letter-spacing:-.03em">Reconocimiento facial con RetinaFace y TransFace-B</h1>
-  <p class="p26 a" style="--i:2;margin-top:28px">Rafael Expósito Muñoz, Jesús Martínez Ortiz, Pablo Jiménez Castro y Javier Martín Jurado</p>
+<div class="hd" style="right:640px">
+  <h1 class="a" style="--i:0;font:700 74px/1.04 var(--display);letter-spacing:-.03em">Reconocimiento facial con RetinaFace y TransFace-B</h1>
+  <p class="p26 a" style="--i:1;margin-top:28px">Sistemas Biométricos. Grupo Maeb</p>
+  <p class="p26 a" style="--i:2;margin-top:12px">Rafael Expósito Muñoz, Jesús Martínez Ortiz, Pablo Jiménez Castro y Javier Martín Jurado</p>
 </div>
 {vecsvg('covVec', 96, 640, w=760, h=110)}
 <p class="p22 abs a" style="--i:4;left:96px;top:762px">Plantilla de 512 valores obtenida de la foto de inscripción de Maeb</p>
@@ -172,7 +172,7 @@ slide(head('Alineación de la cara', 'TransFace-B se entrenó con caras alineada
   <p class="p26" style="margin-top:44px">{ALN}</p>
   <p class="p22" style="margin-top:8px">Cuatro parámetros ajustados por mínimos cuadrados con los cinco puntos</p>
 </div>
-""", 'Por qué se alinea. Las caras de entrenamiento de TransFace (Glint360K) están alineadas a 112 × 112 px con esta misma plantilla de cinco puntos, así que los ojos, la nariz y la boca aparecían siempre en la misma zona. En producción hay que aplicar exactamente la misma transformación: si la cara llegara girada, más grande o desplazada, el modelo recibiría algo distinto de lo que vio al entrenar. En un ViT importa especialmente porque cada parche lleva un embedding de posición aprendido: el mismo parche espera ver siempre la misma parte de la cara. Cómo se hace: el sistema ajusta por mínimos cuadrados una transformación de semejanza (cuatro parámetros: escala, ángulo y dos de traslación) que lleva los cinco puntos de RetinaFace a las posiciones de referencia de ArcFace, y recorta la imagen de 112 × 112 px. Para que la rotación se vea mejor, la animación parte de la foto de Maeb girada 20°, y así la rotación necesaria es de −26,0°; con la foto original es de solo −6,0°. La escala, 0,193, y el destino del centro de los puntos, (56, 72) en la plantilla, son los mismos. Los puntos no caen exactamente en los círculos porque cuatro parámetros no pueden ajustar diez coordenadas; el mayor desvío es el de la nariz, de unos 7 px. La semejanza no deforma la cara: conserva los ángulos y las proporciones.',
+""", 'Por qué se alinea. Las caras de entrenamiento de TransFace (Glint360K) están alineadas a 112 × 112 px con esta misma plantilla de cinco puntos, así que los ojos, la nariz y la boca aparecían siempre en la misma zona. En producción hay que aplicar exactamente la misma transformación: si la cara llegara girada, más grande o desplazada, el modelo recibiría algo distinto de lo que vio al entrenar. En un ViT importa especialmente porque cada parche lleva un embedding de posición aprendido: el mismo parche espera ver siempre la misma parte de la cara. Cómo se hace: el sistema ajusta por mínimos cuadrados una transformación de semejanza (cuatro parámetros: escala, ángulo y dos de traslación) que lleva los cinco puntos de RetinaFace a las posiciones de referencia de ArcFace, y recorta la imagen de 112 × 112 px. Para que la rotación se vea mejor, la animación parte de la foto de Maeb girada 20°, y así la rotación necesaria es de −26,0°; con la foto original es de solo −6,0°. La escala, 0,193, y el destino del centro de los puntos, (56, 72) en la plantilla, son los mismos. Los círculos marcan la zona de destino de cada punto y todos los puntos caen dentro; no caen exactamente en el centro porque cuatro parámetros no pueden ajustar diez coordenadas (el mayor desvío es el de la nariz, de unos 7 px en la imagen de 112 × 112). La semejanza no deforma la cara: conserva los ángulos y las proporciones.',
       'Alineación · 1:10–1:50', crumb='Alineación', scene='align')
 
 # ================================================================== 6 TransFace
@@ -325,12 +325,12 @@ slide(head('Similitud coseno y calibración del umbral', 'Cada foto de inscripci
 <p class="p26 abs umb-l u3" style="left:{XL+xv(.406)-90:.0f}px;top:250px"><b>Umbral 0,406</b></p>
 <p class="p26 abs umb-l u2" style="left:{XL+xv(.544)+16:.0f}px;top:250px">Genuinos: desde <b>0,544</b></p>
 {ticks}
-<canvas class="abs a fade" style="--i:3;left:96px;top:500px" id="cvMat" width="300" height="340" data-m='{CALM}' aria-label="Matriz de 50 por 50 similitudes de calibración; al aplicar el umbral 0,406 solo queda la diagonal"></canvas>
-<div class="eq abs a" style="--i:3;left:480px;top:500px;width:600px;text-align:left">{COSF}</div>
-<div class="abs a" style="--i:4;left:480px;top:620px;width:1024px;display:flex;flex-direction:column;gap:22px">
-  {li('·', 'El coseno solo mide el ángulo entre plantillas')}
-  {li('·', '0,406 queda en medio del hueco vacío')}
-  {li('·', 'En la matriz, con el umbral solo queda la diagonal', 'rose')}
+<canvas class="abs a fade" style="--i:3;left:650px;top:500px" id="cvMat" width="300" height="340" data-m='{CALM}' aria-label="Matriz de 50 por 50 similitudes de calibración; al aplicar el umbral 0,406 solo queda la diagonal"></canvas>
+<div class="eq abs a" style="--i:3;left:1040px;top:590px;width:464px;text-align:left">{COSF}</div>
+<div class="abs a" style="--i:4;left:96px;top:520px;width:500px;display:flex;flex-direction:column;gap:26px">
+  <p class="p26">El coseno solo mide el ángulo entre plantillas.</p>
+  <p class="p26">0,406 queda en medio del hueco vacío.</p>
+  <p class="p26">En la matriz, con el umbral solo queda la diagonal.</p>
 </div>
 ''', 'Pares: 600 genuinos y 30 625 impostores. Es un resultado optimista, porque las variaciones salen de la misma foto; por eso se evaluó también con fotografías reales. El coseno mide solo el ángulo entre plantillas, que es lo que ArcFace enseñó a la red a separar. La matriz se calcula con las plantillas de referencia de la calibración (database/evaluation/reference_templates.npz): cada celda fuera de la diagonal es la similitud más alta entre una plantilla y las 12 variaciones de otra persona, y cada celda de la diagonal, la más baja con sus propias variaciones. Al subir el umbral hasta 0,406 desaparecen todas las celdas salvo la diagonal. La similitud coseno es el producto escalar de las plantillas normalizadas, y depende solo del ángulo entre ellas, que es justo lo que optimiza ArcFace al entrenar. Calibración: el máximo impostor fue 0,267 y el mínimo genuino, 0,544. El umbral 0,406 es el punto medio del intervalo óptimo de la malla de calibración y se usa en verificación e identificación. Este resultado es optimista porque las variaciones comparten la fotografía de inscripción.',
       'Evaluación · 0:30–1:00', crumb='Evaluación', scene='calib')
@@ -433,7 +433,6 @@ slide(head('Conclusiones') + f'''
   {li('✗', 'Las fotos de inscripción se archivan sin cifrar', 'rose')}
 </div>
 <div class="a fade" style="--i:2">{pose(1124, 200, 380)}</div>
-<p class="a abs" style="--i:3;left:96px;top:740px;font:700 60px/1 var(--display);letter-spacing:-.03em">Preguntas</p>
-''', 'Cierre en 15 segundos y turno de preguntas. Mejoras prioritarias: una prueba de vida y el cifrado de las fotos archivadas.', 'Cierre', bare=True)
+''', 'Cierre en 15 segundos y, después, turno de preguntas. Mejoras prioritarias: una prueba de vida y el cifrado de las fotos archivadas.', 'Cierre', bare=True)
 
 exec(open(D + 'h_tail.py').read())

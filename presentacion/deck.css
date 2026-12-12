@@ -403,3 +403,6 @@ svg.dia .ts { font-size: 18px; font-weight: 500; fill: var(--on-surface-variant)
 .brujula.s2 .gl, .brujula.s2 .gl-l { opacity: 1; }
 .brujula.s3 .cone { opacity: 1; }
 .brujula.s4 .hit { opacity: 1; }
+/* Consultas: aparecen en su sitio en vez de caer */
+.sdot { transition: opacity .35s, transform .45s cubic-bezier(.34, 1.56, .64, 1); }
+.sdot.off { opacity: 0; transform: scale(.2); }

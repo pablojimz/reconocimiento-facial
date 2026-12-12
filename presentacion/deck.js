@@ -347,7 +347,7 @@
           x.strokeStyle = green; x.lineWidth = 3; x.beginPath(); x.arc(QF[0], QF[1], 9, 0, 7); x.stroke();
         }
         x.strokeStyle = green; x.lineWidth = 2.5; x.setLineDash([10, 7]); x.strokeRect(fx, fy, F, F); x.setLineDash([]);
-        D.forEach(([dx, dy]) => { x.strokeStyle = rose; x.lineWidth = 3; x.beginPath(); x.arc(fx + Z * dx, fy + Z * dy, 12, 0, 7); x.stroke(); });
+        D.forEach(([dx, dy]) => { x.strokeStyle = rose; x.lineWidth = 3; x.beginPath(); x.arc(fx + Z * dx, fy + Z * dy, 24, 0, 7); x.stroke(); });
         P.forEach((pt) => { const [X, Y] = map(pt); x.fillStyle = green; x.beginPath(); x.arc(X, Y, 7.5, 0, 7); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 2.5; x.stroke(); });
         x.fillStyle = '#101411'; x.font = `600 20px ${FONT}`; x.textAlign = 'left'; x.fillText('Plantilla de 112 × 112 px', fx, fy + F + 32);
       });
