@@ -1,4 +1,4 @@
-import json, html
+import json, html, math
 import os
 D = os.path.dirname(os.path.abspath(__file__)) + '/'
 exec(open(D + 'h_helpers.py').read())
@@ -11,6 +11,68 @@ def head(title, lead=''):
 
 def li(mark, text, cls='green'):
     return f'<p class="li2"><b class="k {cls}">{mark}</b><span>{text}</span></p>'
+
+
+def vecgrid(vid, left, top, cols=32, cell=13):
+    m = max(abs(v) for v in TPL); rows = 512 // cols
+    def col(v):
+        k = (abs(v) / m) ** .6; base = (18, 54, 36) if v >= 0 else (142, 90, 83)
+        return 'rgb(%d,%d,%d)' % tuple(round(255 + (b - 255) * k) for b in base)
+    r = [f'<svg class="vecgrid" id="{vid}" style="left:{left}px;top:{top}px" width="{cols*cell}" height="{rows*cell}" viewBox="0 0 {cols*cell} {rows*cell}" aria-label="Los 512 números de la plantilla de Maeb: verde, positivos; rosa, negativos">']
+    for i, v in enumerate(TPL):
+        r.append(f'<rect x="{(i % cols) * cell}" y="{(i // cols) * cell}" width="{cell-1.5}" height="{cell-1.5}" fill="{col(v)}"/>')
+    r.append('</svg>')
+    return ''.join(r)
+
+
+CTRL = json.load(open(D + 'ctrl_maeb.json'))
+def faceobj_q(fid, left, top, w):
+    k = w / 600; h = round(720 * k); oy = (h - w) / 2; a = w / 112
+    bx, by, bw, bh = [v * k for v in CTRL['bbox']]
+    out = [f'<div class="faceobj" id="{fid}" style="left:{left}px;top:{top}px;width:{w}px;height:{h}px">',
+           f'<img class="photo" src="img/ctrl_maeb.jpg" alt="Foto de consulta de Maeb, distinta de la inscrita" style="left:0;top:0;width:{w}px;height:{h}px">',
+           f'<img class="aligned" src="img/ctrl_maeb_alineada.png" alt="La cara de consulta alineada" style="left:0;top:{oy:.0f}px;width:{w}px;height:{w}px">',
+           f'<svg width="{w}" height="{h}" viewBox="0 0 {w} {h}" aria-hidden="true"><rect class="box" x="{bx:.1f}" y="{by:.1f}" width="{bw:.1f}" height="{min(bh, h - by - 2):.1f}" rx="3"/>']
+    c = w / 12
+    for i in range(1, 12):
+        out.append(f'<line class="gridl" x1="{i*c:.1f}" y1="{oy:.1f}" x2="{i*c:.1f}" y2="{oy+w:.1f}"/><line class="gridl" x1="0" y1="{oy+i*c:.1f}" x2="{w}" y2="{oy+i*c:.1f}"/>')
+    for (px, py), (ax, ay) in zip(CTRL['lm'], ARCREF):
+        sx, sy = px * k, py * k; tx, ty = ax * a, ay * a + oy
+        out.append(f'<g class="lmg" style="--dx:{tx-sx:.1f}px;--dy:{ty-sy:.1f}px"><circle class="lm" cx="{sx:.1f}" cy="{sy:.1f}" r="7"/></g>')
+    out.append('</svg></div>')
+    return ''.join(out)
+
+def huella(cx, cy):
+    T = CTRL['tpl']; m = max(abs(v) for v in T); r0 = 78
+    o = [f'<svg class="huella abs" id="sysVec" style="left:{cx-150}px;top:{cy-150}px" width="300" height="300" viewBox="-150 -150 300 300" aria-label="Los 512 valores de la plantilla de consulta dispuestos en círculo">']
+    o.append(f'<circle r="{r0}" fill="none" stroke="#C9CEC5" stroke-width="1.5"/>')
+    for i, v in enumerate(T):
+        ang = math.radians(-90 + i * 360 / 512); L = abs(v) / m
+        r1, r2 = (r0, r0 + L * 66) if v >= 0 else (r0 - L * 48, r0)
+        o.append(f'<line x1="{r1*math.cos(ang):.1f}" y1="{r1*math.sin(ang):.1f}" x2="{r2*math.cos(ang):.1f}" y2="{r2*math.sin(ang):.1f}" stroke="{"#123624" if v >= 0 else "#C49089"}" stroke-width="1.6" style="--i:{i}"/>')
+    o.append('<text y="-4" text-anchor="middle" style="font:700 30px var(--display);fill:#101411">512</text><text y="22" text-anchor="middle" style="font:600 16px var(--body);fill:#333A35">números</text></svg>')
+    return ''.join(o)
+
+def brujula(cx, cy, R=165):
+    thr = math.degrees(math.acos(.406))
+    o = [f'<svg class="brujula abs" id="cmp" style="left:{cx-R-70}px;top:{cy-R-50}px;overflow:visible" width="{2*R+140}" height="{2*R+100}" viewBox="{-R-70} {-R-50} {2*R+140} {2*R+100}" aria-label="La plantilla de consulta como una flecha; cada plantilla de la galería está a su ángulo real; solo la de Maeb cae dentro del cono del umbral">']
+    o.append(f'<circle r="{R}" fill="none" stroke="#E2E5DF" stroke-width="2"/>')
+    t = math.radians(thr)
+    o.append(f'<path class="cone" d="M0 0 L{-R*math.sin(t):.1f} {-R*math.cos(t):.1f} A{R} {R} 0 0 1 {R*math.sin(t):.1f} {-R*math.cos(t):.1f} Z" fill="rgba(18,54,36,.10)" stroke="#123624" stroke-dasharray="7 5" stroke-width="2"/>')
+    o.append(f'<text class="cone" x="{-R*math.sin(t)-6:.0f}" y="{-R*math.cos(t)-10:.0f}" text-anchor="end" style="font:600 17px var(--body);fill:#123624">umbral 0,406 ≈ {round(thr)}°</text>')
+    side = 1
+    for i, (ident, sv) in enumerate(sorted(CTRL['scores'], key=lambda e: -e[1])):
+        th = math.radians(math.degrees(math.acos(max(-1, min(1, sv)))))
+        if ident == 'maeb':
+            x, y = R * math.sin(th), -R * math.cos(th)
+            o.append(f'<g class="hit"><line x1="0" y1="0" x2="{x:.1f}" y2="{y:.1f}" stroke="#123624" stroke-width="5"/><circle cx="{x:.1f}" cy="{y:.1f}" r="9" fill="#123624"/><text x="{x+14:.0f}" y="{y-6:.0f}" style="font:700 19px var(--body);fill:#123624">Maeb: 0,56</text></g>')
+            continue
+        side = -side
+        x, y = side * R * math.sin(th), -R * math.cos(th)
+        o.append(f'<line class="gl" x1="0" y1="0" x2="{x:.1f}" y2="{y:.1f}" stroke="#C49089" stroke-width="1.6" style="--i:{i}"/>')
+    o.append(f'<g class="q"><line x1="0" y1="0" x2="0" y2="{-R-8}" stroke="#101411" stroke-width="5"/><path d="M0 {-R-22} L-10 {-R-2} L10 {-R-2} Z" fill="#101411"/><text x="0" y="{-R-30}" text-anchor="middle" style="font:700 18px var(--body);fill:#101411">consulta</text></g>')
+    o.append('</svg>')
+    return ''.join(o)
 
 # ================================================================== 1 portada
 slide(f'''
@@ -35,15 +97,14 @@ NW, NG, NT = 256, 32, 600
 nodes = ''.join(f'<div class="node a" style="--i:{i+3};left:{96+i*(NW+NG)}px;top:{NT}px;width:{NW}px"><span class="n">{i+1}</span><p class="title">{t}</p><p class="body">{b}</p></div>' for i, (t, b) in enumerate(flow))
 g50 = ''.join(f'<span class="g50" style="left:{(i%10)*52}px;top:{(i//10)*52}px"></span>' for i in range(50))
 slide(head('Funcionamiento del sistema', 'El sistema <b>inscribe, verifica e identifica</b> personas a partir de una fotografía. Cada foto atraviesa <b>cinco etapas</b> y se convierte en una <b>plantilla de 512 valores</b>, que se compara con las plantillas inscritas.') + f"""
-{faceobj('sysFace', 96, 250, 250, score=False)}
-{vecsvg('sysVec', 420, 340, w=440, h=120)}
-<svg class="abs" style="left:0;top:0;overflow:visible;pointer-events:none" width="1600" height="900"><line id="sysBeam" x1="870" y1="400" x2="870" y2="400" stroke="#E0B9B4" stroke-width="4" style="opacity:0"/></svg>
-<div class="abs a" id="gal50" data-best="30" style="--i:2;left:990px;top:270px;width:498px;height:238px">{g50}</div>
-<p class="p22 abs a" style="--i:2;left:990px;top:530px">Galería: 50 plantillas</p>
-<p class="h30 abs green" id="sysRes" style="left:1300px;top:524px">Identificada: Maeb</p>
+{faceobj_q('sysFace', 96, 250, 250)}
+{huella(600, 400)}
+<svg class="abs" style="left:0;top:0;overflow:visible;pointer-events:none" width="1600" height="900"><path id="sysBeam" d="M770 400 L1150 400" stroke="#123624" stroke-width="3" fill="none" marker-end="url(#ah)" style="opacity:0"/></svg>
+{brujula(1330, 440, R=140)}
+<p class="h30 abs green" id="sysRes" style="left:800px;top:430px;font-size:26px;width:290px">Identificada: Maeb<br><span class="p22">0,56 ≥ 0,406; las otras 49 plantillas, en rosa, quedan fuera</span></p>
 <div id="pipe">{nodes}</div>
 <p class="p22 abs a" style="--i:9;left:96px;top:790px;width:1408px">Verificación 1:1: compara con la identidad reclamada. Identificación 1:N: busca la más parecida o responde que no está inscrita.</p>
-""", 'La animación sigue la foto de inscripción de Maeb por el sistema. RetinaFace con ResNet-50 localiza la cara y cinco puntos (umbral de confianza 0,7). Los puntos permiten alinear la cara a la geometría de referencia de ArcFace en 112 × 112 píxeles. TransFace-B genera un vector de 512 valores; la normalización L2 produce la plantilla. En identificación se compara con las 50 plantillas de la galería y se devuelve la más parecida si alcanza 0,406; en verificación, solo con la identidad reclamada. Los modelos se usan con sus pesos publicados; el instalador fija la revisión del código y comprueba el SHA-256 de los pesos.',
+""", 'La animación sigue una foto de control de Maeb, distinta de la inscrita, por el sistema. La huella circular son los 512 valores reales de su plantilla: hacia fuera en verde los positivos, hacia dentro en rosa los negativos. La plantilla es una dirección: a la derecha, la flecha negra es la consulta y cada línea, una de las 50 plantillas de la galería, colocada a su ángulo real (arccos de la similitud). El cono es el umbral 0,406, unos 66°: solo la plantilla de Maeb cae dentro (0,56, unos 56°); las demás quedan a 81° o más. Por eso un único umbral sobre el coseno basta. RetinaFace con ResNet-50 localiza la cara y cinco puntos (umbral de confianza 0,7). Los puntos permiten alinear la cara a la geometría de referencia de ArcFace en 112 × 112 píxeles. TransFace-B genera un vector de 512 valores; la normalización L2 produce la plantilla. En identificación se compara con las 50 plantillas de la galería y se devuelve la más parecida si alcanza 0,406; en verificación, solo con la identidad reclamada. Los modelos se usan con sus pesos publicados; el instalador fija la revisión del código y comprueba el SHA-256 de los pesos.',
       'Sistema · 0:00–0:50', crumb='Sistema', scene='sistema')
 
 

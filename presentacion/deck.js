@@ -288,19 +288,16 @@
     dia() { diagram($('.slide.on .dia')); },
     rf() { diagram($('.slide.on .dia')); conv($('#cvConv')); },
     sistema() {
-      const f = $('#sysFace'), v = $('#sysVec'), n = $$('#pipe .node'), g = $$('#gal50 .g50'), beam = $('#sysBeam'), res = $('#sysRes');
-      const best = +$('#gal50').dataset.best;
+      const f = $('#sysFace'), v = $('#sysVec'), n = $$('#pipe .node'), cmp = $('#cmp'), beam = $('#sysBeam'), res = $('#sysRes');
       const step = (i) => n.forEach((e, k) => { e.classList.toggle('act', k === i); e.classList.toggle('ok', k < i); });
-      const reset = () => { f.className = 'faceobj'; v.classList.remove('on'); g.forEach((e) => e.classList.remove('scan', 'best')); beam.style.opacity = 0; res.classList.remove('on'); step(0); };
+      const reset = () => { f.className = 'faceobj'; v.classList.remove('on'); cmp.classList.remove('s1', 's2', 's3', 's4'); beam.style.opacity = 0; res.classList.remove('on'); step(0); };
       onLeave(reset);
-      const at = (e) => { const r = e.getBoundingClientRect(), s0 = $('#stage').getBoundingClientRect(), k = s0.width / 1600; return [(r.left + r.width / 2 - s0.left) / k, (r.top + r.height / 2 - s0.top) / k]; };
-      const aim = (e) => { const [x2, y2] = at(e); beam.setAttribute('x2', x2); beam.setAttribute('y2', y2); };
-      const seq = [[0, reset], [700, () => { step(1); f.classList.add('s-box'); }], [1500, () => f.classList.add('s-lm')],
+      loop([[0, reset], [700, () => { step(1); f.classList.add('s-box'); }], [1500, () => f.classList.add('s-lm')],
         [2500, () => { step(2); f.classList.add('s-align'); }], [3300, () => f.classList.add('s-grid')],
-        [4100, () => { step(3); v.classList.add('on'); }], [5400, () => { step(4); beam.style.opacity = 1; }]];
-      g.forEach((e, i) => seq.push([5500 + i * 40, () => { g.forEach((o) => o.classList.remove('scan')); e.classList.add('scan'); aim(e); }]));
-      seq.push([5500 + g.length * 40 + 200, () => { g.forEach((o) => o.classList.remove('scan')); g[best].classList.add('best'); aim(g[best]); res.classList.add('on'); step(5); }]);
-      loop(seq, 11500);
+        [4100, () => { step(3); v.classList.add('on'); }],
+        [5900, () => { step(4); beam.style.opacity = 1; cmp.classList.add('s1'); }],
+        [6600, () => cmp.classList.add('s2')], [8000, () => cmp.classList.add('s3')],
+        [8900, () => { cmp.classList.add('s4'); res.classList.add('on'); step(5); }]], 13500);
     },
     cycle() {
       const fr = $$('.slide.on .cyc > *'); let i = 0;

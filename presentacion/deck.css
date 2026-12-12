@@ -389,3 +389,17 @@ svg.dia .ts { font-size: 18px; font-weight: 500; fill: var(--on-surface-variant)
 .mstate span.on { opacity: 1; }
 .mstate span.off.on { border-color: var(--rose-dark); color: var(--rose-dark); }
 .mstate span.mg.on { border-color: var(--primary); color: var(--primary); }
+.vecgrid { position: absolute; clip-path: inset(0 100% 0 0); transition: clip-path 1.6s var(--emph); }
+.vecgrid.on { clip-path: inset(0 0 0 0); }
+/* Diapositiva 2: huella circular y brújula de ángulos */
+.huella line { opacity: 0; transition: opacity .25s; transition-delay: calc(var(--i) * 2.4ms); }
+.huella.on line { opacity: 1; }
+.huella text { opacity: 0; transition: opacity .4s .9s; }
+.huella.on text { opacity: 1; }
+#sysBeam { transition: opacity .4s; }
+.brujula .q, .brujula .gl, .brujula .gl-l, .brujula .cone, .brujula .hit { opacity: 0; transition: opacity .45s var(--std); }
+.brujula .gl { transition-delay: calc(var(--i) * 22ms); }
+.brujula.s1 .q { opacity: 1; }
+.brujula.s2 .gl, .brujula.s2 .gl-l { opacity: 1; }
+.brujula.s3 .cone { opacity: 1; }
+.brujula.s4 .hit { opacity: 1; }
