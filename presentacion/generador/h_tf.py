@@ -1,5 +1,5 @@
 def tf_diagram():
-    o = [f'<svg class="dia" id="tfDia" style="left:96px;top:180px" width="1408" height="480" viewBox="0 0 1408 480" aria-label="Arquitectura de TransFace animada: cara, parches, tokens, codificador, módulo SE, plantilla y, solo en entrenamiento, clasificación, DPAP y EHSM">', DEFS]
+    o = [f'<svg class="dia" id="tfDia" style="left:96px;top:180px" width="1408" height="331" viewBox="0 40 1240 292" aria-label="Arquitectura de TransFace animada: cara, parches, tokens, codificador, módulo SE, plantilla y, solo en entrenamiento, clasificación">', DEFS]
     o.append('<g data-s="1"><image href="img/alineada_maeb.png" x="0" y="60" width="190" height="190"/>')
     for i in range(1, 12):
         p = 190 / 12 * i
@@ -17,12 +17,7 @@ def tf_diagram():
     o.append('<path data-s="6" class="arw" d="M850 155 L886 155"/>')
     o.append('<g data-s="6"><rect x="894" y="60" width="40" height="190" rx="8" fill="#DCE6DF" stroke="#123624"/>' + ''.join(f'<rect x="900" y="{68+i*10:.0f}" width="{8+(i*37%17)*1.3:.0f}" height="6" fill="#123624"/>' for i in range(18)) + '<text class="t" x="880" y="290">Plantilla</text></g>')
     o.append('<path data-s="7" class="arw r" d="M942 155 L1010 155"/>')
-    o.append('<g data-s="7"><rect x="1018" y="100" width="210" height="110" rx="14" fill="#fff" stroke="#8E5A53" stroke-dasharray="6 5" stroke-width="2.4"/><text class="t" x="1036" y="148">Clasificación</text><text class="ts" x="1036" y="176">360 000 personas</text></g>')
-    o.append('<g data-s="8"><rect x="0" y="340" width="520" height="110" rx="16" fill="#F6E9E7"/><text class="t" x="24" y="384">DPAP</text><text class="ts" x="24" y="416">altera los parches que más pesan</text></g>')
-    o.append('<path data-s="8" class="arw r" d="M95 336 L95 262"/>')
-    o.append('<g data-s="8"><rect x="720" y="340" width="520" height="110" rx="16" fill="#F6E9E7"/><text class="t" x="744" y="384">EHSM</text><text class="ts" x="744" y="416">da más peso a las caras difíciles</text></g>')
-    o.append('<path data-s="8" class="arw r" d="M780 300 L800 336"/><path data-s="8" class="arw r" d="M1180 336 L1150 218"/>')
-    o.append('<text data-s="8" class="ts" x="1260" y="400" style="fill:#8E5A53;font-weight:700">en rosa:</text><text data-s="8" class="ts" x="1260" y="424" style="fill:#8E5A53;font-weight:700">solo al entrenar</text>')
+    o.append('<g data-s="7"><rect x="1018" y="100" width="210" height="110" rx="14" fill="#fff" stroke="#8E5A53" stroke-dasharray="6 5" stroke-width="2.4"/><text class="t" x="1036" y="148">Clasificación</text><text class="ts" x="1036" y="176">360 000 personas</text><text class="ts" x="1036" y="200" style="fill:#8E5A53;font-weight:700">solo al entrenar</text></g>')
     o.append('</svg>')
     return ''.join(o)
 

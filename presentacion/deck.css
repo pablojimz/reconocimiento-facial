@@ -379,3 +379,13 @@ svg.dia .ts { font-size: 18px; font-weight: 500; fill: var(--on-surface-variant)
 #pipe .node .body { font-size: 22px; }
 .sdot { transition: opacity .25s, transform .9s cubic-bezier(.34, 1.45, .64, 1); }
 .sdot.off { opacity: 0; transform: translateY(-460px) scale(1); }
+.stepr { opacity: .3; transition: opacity .5s var(--std); }
+.stepr.on { opacity: 1; }
+.stepr { opacity: .28; padding-left: 20px; border-left: 5px solid transparent; transition: opacity .4s var(--std), border-color .4s var(--std); }
+.stepr.on { opacity: 1; border-left-color: var(--primary); }
+.stepr.on .h30 { color: var(--primary); }
+.mstate { display: flex; gap: 14px; }
+.mstate span { font: 600 21px var(--body); padding: 8px 16px; border: 2.5px solid var(--outline-variant); border-radius: 3px; opacity: .4; transition: opacity .4s, border-color .4s, color .4s; }
+.mstate span.on { opacity: 1; }
+.mstate span.off.on { border-color: var(--rose-dark); color: var(--rose-dark); }
+.mstate span.mg.on { border-color: var(--primary); color: var(--primary); }

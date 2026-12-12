@@ -123,21 +123,25 @@
     });
   }
 
-  function sphere(c) {
+  function sphere(c, onState) {
     const [x, W, H] = canvas2d(c);
     let s = 7; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
     const g = () => { const u = rnd() || 1e-6, v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(6.2832 * v); };
     const nrm = (v) => { const l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; };
     const crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-    const COL = ['#123624', '#8E5A53', '#6E9A80', '#C49089'];
+    const COL = ['#123624', '#C49089', '#8E5A53', '#6E9A80'];
     const C = [nrm([1, .35, .2]), nrm([-.6, .5, .75]), nrm([-.3, -.7, -.6]), nrm([.25, .2, -1])];
     const ID = C.map((c0) => { const t = Math.abs(c0[0]) < .9 ? [1, 0, 0] : [0, 1, 0]; const e1 = nrm(crs(c0, t)), e2 = crs(c0, e1); const p = []; for (let i = 0; i < 46; i++) p.push([g(), g()]); return { c: c0, e1, e2, p }; });
     const rot = (v, yw, pt) => { const cy = Math.cos(yw), sy = Math.sin(yw); const X = v[0] * cy + v[2] * sy, Z = -v[0] * sy + v[2] * cy, Y = v[1]; const cp = Math.cos(pt), sp = Math.sin(pt); return [X, Y * cp - Z * sp, Y * sp + Z * cp]; };
+    const SI = ID[0].p.reduce((b, p, i, A) => (Math.hypot(p[0], p[1]) < 2.2 && Math.hypot(p[0], p[1]) > Math.hypot(A[b][0], A[b][1]) ? i : b), 0);
     const t0 = performance.now();
     raf((now) => {
       const t = now - t0; x.clearRect(0, 0, W, H);
       const R = Math.min(W, H) * .44, cx = W / 2, cy = H / 2, yw = t * .00018, pt = .38;
-      let m = .5 - .5 * Math.cos(t * 2 * Math.PI / 10000); m = m * m * (3 - 2 * m); const sp = .58 - .44 * m;
+      const tt = t % 12000, sm = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
+      const m = tt < 2500 ? 0 : tt < 4500 ? sm((tt - 2500) / 2000) : tt < 9500 ? 1 : sm(1 - (tt - 9500) / 2000);
+      const on = tt >= 2500 && tt < 9500; if (onState) onState(on);
+      const sp = .58 - .44 * m;
       x.strokeStyle = 'rgba(21,23,26,.18)'; x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, R, 0, 7); x.stroke();
       x.lineWidth = 1; x.strokeStyle = 'rgba(21,23,26,.08)';
       for (let la = -60; la <= 60; la += 30) { x.beginPath(); for (let lo = 0; lo <= 360; lo += 6) { const r = la * Math.PI / 180, o = lo * Math.PI / 180; const q = rot([Math.cos(r) * Math.cos(o), Math.sin(r), Math.cos(r) * Math.sin(o)], yw, pt); const X = cx + q[0] * R, Y = cy - q[1] * R; lo ? x.lineTo(X, Y) : x.moveTo(X, Y); } x.stroke(); }
@@ -151,6 +155,19 @@
         else { x.globalAlpha = f; x.fillStyle = COL[k]; x.beginPath(); x.arc(X, Y, 3.6 + 1.8 * f, 0, 7); x.fill(); }
       });
       x.globalAlpha = 1;
+      const pr = (v) => { const q = rot(v, yw, pt); return [cx + q[0] * R, cy - q[1] * R]; };
+      const d0 = ID[0], ps = d0.p[SI], vS = nrm([0, 1, 2].map((j) => d0.c[j] + sp * (ps[0] * d0.e1[j] + ps[1] * d0.e2[j])));
+      const S = pr(vS), C0 = pr(d0.c), C1 = pr(ID[2].c), ang = (P) => Math.atan2(P[1] - cy, P[0] - cx);
+      const arc = (a1, a2, r, col, dash, w) => { let d = a2 - a1; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; x.strokeStyle = col; x.lineWidth = w; x.setLineDash(dash); x.beginPath(); x.arc(cx, cy, r, a1, a1 + d, d < 0); x.stroke(); x.setLineDash([]); return d; };
+      x.strokeStyle = 'rgba(16,20,17,.55)'; x.lineWidth = 2; x.setLineDash([5, 5]); x.beginPath(); x.moveTo(cx, cy); x.lineTo(S[0], S[1]); x.stroke(); x.setLineDash([]);
+      x.strokeStyle = '#101411'; x.lineWidth = 3; x.beginPath(); x.arc(S[0], S[1], 11, 0, 7); x.stroke();
+      const aS = ang(S), d = arc(ang(C0), aS, 90, '#123624', [], 6);
+      if (on) arc(aS, aS + Math.sign(d || 1) * .5, 90, '#123624', [8, 6], 6);
+      arc(aS, ang(C1), 140, '#8E5A53', [], 6);
+      x.font = `700 24px ${FONT}`; x.textAlign = 'left'; x.lineJoin = 'round';
+      const lab = (a, r, txt, col) => { const X = Math.min(W - x.measureText(txt).width - 6, Math.max(6, cx + Math.cos(a) * r + 10)), Y = cy + Math.sin(a) * r + 8; x.strokeStyle = 'rgba(255,255,255,.95)'; x.lineWidth = 7; x.strokeText(txt, X, Y); x.fillStyle = col; x.fillText(txt, X, Y); };
+      lab(aS + (on ? Math.sign(d || 1) * .5 : 0), 100, 'su clase', '#123624');
+      lab(ang(C1), 150, 'otra clase', '#8E5A53');
     });
   }
 
@@ -261,7 +278,10 @@
         [4200, () => { f.classList.add('s-grid'); }]], 8000);
     },
     pyramid() { pyramid($('#cvPyr')); },
-    sphere() { sphere($('#cvSph')); },
+    sphere() {
+      const pills = $$('.slide.on .mstate span');
+      sphere($('#cvSph'), (on) => { pills[0].classList.toggle('on', !on); pills[1].classList.toggle('on', on); });
+    },
     fourier() { fourier($('#cvFou')); },
     tokens() { tokens($('#cvTok')); },
     dia() { diagram($('.slide.on .dia')); },
@@ -287,6 +307,53 @@
       show(); every(show, 1700); onLeave(() => fr.forEach((f, k) => f.classList.toggle('cur', k === 0)));
     },
     ablation() { steps($$('#abl .st'), $$('#abl .ar'), 900, 2600); },
+    align() {
+      const c = $('#cvAlign'), rows = $$('.slide.on .stepr');
+      const [x, W, H] = canvas2d(c), img = new Image(); img.src = 'img/det_maeb.jpg';
+      const P = [[225.4, 318.9], [407.6, 340.7], [323.0, 389.9], [230.4, 527.0], [367.9, 545.4]];
+      const D = [[38.2946, 51.6963], [73.5318, 51.5014], [56.0252, 71.7366], [41.5493, 92.3655], [70.7299, 92.2041]];
+      const C = [310.86, 424.38], DC = [56.0262, 71.9008], TH = -6.0239 * Math.PI / 180, A0 = 20 * Math.PI / 180, SF = .19272;
+      const F = 336, Z = F / 112, fx = W - F - 20, fy = (H - F) / 2, p0 = .8, Q0 = [210, 300], QF = [fx + Z * DC[0], fy + Z * DC[1]];
+      const EYE = Math.hypot(D[1][0] - D[0][0], D[1][1] - D[0][1]) * Z;
+      const cl = (v) => Math.max(0, Math.min(1, v)), ez = (v) => { v = cl(v); return v < .5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2; };
+      const st = [1000, 4200, 7400], dur = 2000, CROP = 10400, PER = 14000, t0 = performance.now();
+      const rose = '#8E5A53', green = '#123624';
+      const arrow = (x1, y1, x2, y2, col) => { const a = Math.atan2(y2 - y1, x2 - x1); x.strokeStyle = col; x.fillStyle = col; x.lineWidth = 3.5; x.beginPath(); x.moveTo(x1, y1); x.lineTo(x2 - 12 * Math.cos(a), y2 - 12 * Math.sin(a)); x.stroke(); x.beginPath(); x.moveTo(x2, y2); x.lineTo(x2 - 18 * Math.cos(a - .4), y2 - 18 * Math.sin(a - .4)); x.lineTo(x2 - 18 * Math.cos(a + .4), y2 - 18 * Math.sin(a + .4)); x.closePath(); x.fill(); };
+      onLeave(() => rows.forEach((r) => r.classList.remove('on')));
+      raf((now) => {
+        if (!img.complete) return;
+        const T = reduced ? CROP + 2000 : (now - t0) % PER;
+        const k1 = ez((T - st[0]) / dur), k2 = ez((T - st[1]) / dur), k3 = ez((T - st[2]) / dur), kc = cl((T - CROP) / 900);
+        const ph = T >= CROP ? -1 : T >= st[2] - 400 ? 2 : T >= st[1] - 400 ? 1 : T >= st[0] - 400 ? 0 : -1;
+        rows.forEach((r, i) => r.classList.toggle('on', i === ph));
+        const ang = A0 + (TH - A0) * k1, sc = p0 * Math.pow(Z * SF / p0, k2), Q = [Q0[0] + (QF[0] - Q0[0]) * k3, Q0[1] + (QF[1] - Q0[1]) * k3];
+        const map = ([px, py]) => { const dx = (px - C[0]) * sc, dy = (py - C[1]) * sc; return [Q[0] + dx * Math.cos(ang) - dy * Math.sin(ang), Q[1] + dx * Math.sin(ang) + dy * Math.cos(ang)]; };
+        x.clearRect(0, 0, W, H);
+        x.save(); x.translate(Q[0], Q[1]); x.rotate(ang); x.scale(sc, sc); x.translate(-C[0], -C[1]); x.drawImage(img, 0, 0); x.restore();
+        if (kc > 0) { x.save(); x.beginPath(); x.rect(0, 0, W, H); x.rect(fx, fy, F, F); x.fillStyle = `rgba(255,255,255,${kc})`; x.fill('evenodd'); x.restore(); }
+        const e0 = map(P[0]), e1 = map(P[1]), mx = (e0[0] + e1[0]) / 2, my = (e0[1] + e1[1]) / 2;
+        if (ph === 0) {
+          const ux = e1[0] - e0[0], uy = e1[1] - e0[1], L = Math.hypot(ux, uy), m = 80 / L;
+          x.setLineDash([8, 6]); x.lineWidth = 3;
+          x.strokeStyle = green; x.beginPath(); x.moveTo(mx - L / 2 - 80, my); x.lineTo(mx + L / 2 + 80, my); x.stroke();
+          x.strokeStyle = rose; x.beginPath(); x.moveTo(e0[0] - ux * m, e0[1] - uy * m); x.lineTo(e1[0] + ux * m, e1[1] + uy * m); x.stroke(); x.setLineDash([]);
+          x.strokeStyle = rose; x.lineWidth = 3; x.beginPath(); x.arc(mx, my, L / 2 + 50, 0, Math.atan2(uy, ux), Math.atan2(uy, ux) > 0); x.stroke();
+        }
+        if (ph === 1) {
+          const L = Math.hypot(e1[0] - e0[0], e1[1] - e0[1]), y1 = my - 46, y2 = my - 74;
+          const br = (w, y, col, dash) => { x.strokeStyle = col; x.lineWidth = 3.5; x.setLineDash(dash); x.beginPath(); x.moveTo(mx - w / 2, y); x.lineTo(mx + w / 2, y); x.moveTo(mx - w / 2, y - 10); x.lineTo(mx - w / 2, y + 10); x.moveTo(mx + w / 2, y - 10); x.lineTo(mx + w / 2, y + 10); x.stroke(); x.setLineDash([]); };
+          br(L, y1, rose, []); br(EYE, y2, green, [8, 6]);
+        }
+        if (ph === 2) {
+          const cc = map(C); arrow(cc[0], cc[1], QF[0], QF[1], rose);
+          x.strokeStyle = green; x.lineWidth = 3; x.beginPath(); x.arc(QF[0], QF[1], 9, 0, 7); x.stroke();
+        }
+        x.strokeStyle = green; x.lineWidth = 2.5; x.setLineDash([10, 7]); x.strokeRect(fx, fy, F, F); x.setLineDash([]);
+        D.forEach(([dx, dy]) => { x.strokeStyle = rose; x.lineWidth = 3; x.beginPath(); x.arc(fx + Z * dx, fy + Z * dy, 12, 0, 7); x.stroke(); });
+        P.forEach((pt) => { const [X, Y] = map(pt); x.fillStyle = green; x.beginPath(); x.arc(X, Y, 7.5, 0, 7); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 2.5; x.stroke(); });
+        x.fillStyle = '#101411'; x.font = `600 20px ${FONT}`; x.textAlign = 'left'; x.fillText('Plantilla de 112 × 112 px', fx, fy + F + 32);
+      });
+    },
     calib() {
       scenes.umbral();
       const c = $('#cvMat'), M = JSON.parse(c.dataset.m), n = 50;

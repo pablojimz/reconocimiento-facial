@@ -1,5 +1,6 @@
 import json, html
-D = '/tmp/claude-1000/s/982045726557/scratchpad/'
+import os
+D = os.path.dirname(os.path.abspath(__file__)) + '/'
 exec(open(D + 'h_helpers.py').read())
 exec(open(D + 'h_tf.py').read())
 
@@ -33,7 +34,7 @@ flow = [('Fotografía', 'Ruta o imagen en color'),
 NW, NG, NT = 256, 32, 600
 nodes = ''.join(f'<div class="node a" style="--i:{i+3};left:{96+i*(NW+NG)}px;top:{NT}px;width:{NW}px"><span class="n">{i+1}</span><p class="title">{t}</p><p class="body">{b}</p></div>' for i, (t, b) in enumerate(flow))
 g50 = ''.join(f'<span class="g50" style="left:{(i%10)*52}px;top:{(i//10)*52}px"></span>' for i in range(50))
-slide(head('Funcionamiento del sistema', 'El sistema inscribe, verifica e identifica personas a partir de una fotografía. Cada foto atraviesa cinco etapas y se convierte en una plantilla de 512 valores, que se compara con las plantillas inscritas.') + f"""
+slide(head('Funcionamiento del sistema', 'El sistema <b>inscribe, verifica e identifica</b> personas a partir de una fotografía. Cada foto atraviesa <b>cinco etapas</b> y se convierte en una <b>plantilla de 512 valores</b>, que se compara con las plantillas inscritas.') + f"""
 {faceobj('sysFace', 96, 250, 250, score=False)}
 {vecsvg('sysVec', 420, 340, w=440, h=120)}
 <svg class="abs" style="left:0;top:0;overflow:visible;pointer-events:none" width="1600" height="900"><line id="sysBeam" x1="870" y1="400" x2="870" y2="400" stroke="#E0B9B4" stroke-width="4" style="opacity:0"/></svg>
@@ -45,18 +46,7 @@ slide(head('Funcionamiento del sistema', 'El sistema inscribe, verifica e identi
 """, 'La animación sigue la foto de inscripción de Maeb por el sistema. RetinaFace con ResNet-50 localiza la cara y cinco puntos (umbral de confianza 0,7). Los puntos permiten alinear la cara a la geometría de referencia de ArcFace en 112 × 112 píxeles. TransFace-B genera un vector de 512 valores; la normalización L2 produce la plantilla. En identificación se compara con las 50 plantillas de la galería y se devuelve la más parecida si alcanza 0,406; en verificación, solo con la identidad reclamada. Los modelos se usan con sus pesos publicados; el instalador fija la revisión del código y comprueba el SHA-256 de los pesos.',
       'Sistema · 0:00–0:50', crumb='Sistema', scene='sistema')
 
-chain = [('Contraseña', 'la introduce el operador'), ('Clave maestra', 'aleatoria; scrypt la protege con la contraseña'),
-         ('Claves derivadas', 'HKDF-SHA-256: una para el catálogo y una por identidad'), ('Plantilla cifrada', 'AES-256-GCM cifra y autentica')]
-ch = '<span class="ar"></span>'.join(f'<div class="st"><p class="title">{t}</p><p class="body">{b}</p></div>' for t, b in chain)
-slide(head('Protección de las plantillas', 'Las plantillas y el catálogo se guardan cifrados. La contraseña no cifra los datos directamente: desbloquea una clave maestra, de la que se deriva una clave distinta para cada persona.') + f'''
-<div class="chain a abs" id="keyChain" style="--i:2;left:96px;width:1408px;top:280px;--sth:130px">{ch}</div>
-<div class="abs a" style="--i:3;left:96px;top:500px;width:1408px">
-  {li('✓', 'Se rechazan una contraseña incorrecta y los datos cifrados manipulados')}
-  {li('✓', 'Las funciones que reciben un vector rechazan la copia exacta de una plantilla inscrita')}
-  {li('✗', 'Las fotografías de inscripción se archivan sin cifrar, fuera del catálogo', 'rose')}
-</div>
-''', 'Para qué sirve cada pieza. La contraseña solo desbloquea la clave maestra aleatoria; por eso cambiar la contraseña no obliga a recifrar el catálogo. HKDF deriva una clave para el catálogo y otra para cada identidad. AES-256-GCM cifra y además autentica: cualquier modificación se detecta al abrir. La limitación conocida es que las imágenes archivadas se guardan en claro y dependen de los permisos del directorio.',
-      'Sistema · 0:50–1:30', crumb='Sistema', scene='crypto')
+
 
 # ================================================================== 4 RetinaFace
 def slab(x, y, w, h, d, fill, stroke, s, label=''):
@@ -96,89 +86,156 @@ def rf_diagram():
     return ''.join(o)
 
 caps = [('Red base', 'Sus filtros recorren la foto y extraen bordes y rasgos; las últimas capas los combinan en información de alto nivel'),
-        ('Pirámide', 'Combina los dos tipos de información en cada nivel'),
+        ('Pirámide', 'Une el alto nivel de las últimas capas con el detalle fino de las primeras: caras de 16 a 512 px'),
         ('Contexto', 'Amplía la zona que ve cada posición para aprovechar el entorno de la cara'),
         ('Cabezas', 'Para cada ancla, indican si hay una cara, su caja y sus cinco puntos')]
 cc = ''.join(f'<div class="a" style="--i:{i+3}"><p class="h30">{t}</p><p class="p22" style="margin-top:6px">{b}</p></div>' for i, (t, b) in enumerate(caps))
-slide(head('Arquitectura de RetinaFace', 'RetinaFace es un detector de una sola etapa: en una pasada por la red indica dónde hay caras, con qué confianza y dónde están sus cinco puntos. El sistema usa la versión con ResNet-50.') + f'''
+slide(head('Arquitectura de RetinaFace', 'RetinaFace es un detector de <b>una sola etapa</b>: en una pasada por la red indica <b>dónde hay caras</b>, con qué confianza y dónde están sus <b>cinco puntos</b>. El sistema usa la versión con ResNet-50.') + f'''
 <div class="a fade" style="--i:2">{rf_diagram()}</div>
 <canvas class="abs a fade" style="--i:2;left:96px;top:310px" id="cvConv" width="220" height="264" aria-label="Un filtro de 3 × 3 recorre la foto de Maeb y la convierte en un mapa de bordes"></canvas>
 <div class="abs" style="left:96px;top:670px;width:1408px;display:grid;grid-template-columns:repeat(4,1fr);gap:40px">{cc}</div>
-''', 'Sobre la foto se ve un filtro convolucional de 3 × 3 que la recorre y la transforma en un mapa de bordes; es un ejemplo ilustrativo (filtro de Sobel), no un filtro extraído de la red. La red base aplica miles de filtros aprendidos de este tipo. Arquitectura, animación basada en la figura 2 del artículo y ajustada a la implementación usada: ResNet-50 con tres niveles de pirámide (P3 a P5); el artículo describe cinco (P2 a P6). Cada parte se explica por su función. Las anclas son cajas de referencia de tamaño fijo colocadas en cada posición de cada nivel. La rama de malla 3D solo existe en el artículo durante el entrenamiento: reconstruye la forma de la cara, la proyecta en 2D y la compara píxel a píxel con la foto; la implementación usada no la incluye. Según el artículo, con el mismo reconocedor, sustituir MTCNN por RetinaFace sube la precisión en CFP-FP de 98,37 % a 99,49 % y la TAR en IJB-C con FAR 10⁻⁶ de 88,29 % a 89,59 %.',
-      'RetinaFace · 0:00–0:45', crumb='RetinaFace', scene='rf')
+''', 'Pirámide: las últimas capas de la ResNet saben que algo es una cara pero con poca resolución; las primeras conservan el detalle fino. El camino descendente amplía ×2 el mapa profundo y lo suma al más fino, y cada nivel busca un tamaño de cara: anclas de 16 y 32 px en P3, 64 y 128 en P4, 256 y 512 en P5. Sobre la foto se ve un filtro convolucional de 3 × 3 que la recorre y la transforma en un mapa de bordes; es un ejemplo ilustrativo (filtro de Sobel), no un filtro extraído de la red. La red base aplica miles de filtros aprendidos de este tipo. Arquitectura, animación basada en la figura 2 del artículo y ajustada a la implementación usada: ResNet-50 con tres niveles de pirámide (P3 a P5); el artículo describe cinco (P2 a P6). Cada parte se explica por su función. Las anclas son cajas de referencia de tamaño fijo colocadas en cada posición de cada nivel. La rama de malla 3D solo existe en el artículo durante el entrenamiento: reconstruye la forma de la cara, la proyecta en 2D y la compara píxel a píxel con la foto; la implementación usada no la incluye. Según el artículo, con el mismo reconocedor, sustituir MTCNN por RetinaFace sube la precisión en CFP-FP de 98,37 % a 99,49 % y la TAR en IJB-C con FAR 10⁻⁶ de 88,29 % a 89,59 %.',
+      'RetinaFace · 0:00–1:10', crumb='RetinaFace', scene='rf')
 
-slide(head('Pirámide de características', 'Las últimas capas de la ResNet reconocen que algo es una cara, pero con poca resolución. Las primeras conservan el detalle fino, pero no saben qué representa. La pirámide combina ambas informaciones.') + f'''
-<canvas class="scene a fade" style="--i:2;left:96px;top:250px" id="cvPyr" width="860" height="600" aria-label="Pirámide de tres mapas de características, de P3 a P5, con el tamaño de las anclas de cada nivel"></canvas>
-<div class="abs" style="left:1000px;top:280px;width:504px">
-  <div class="a" style="--i:3"><p class="h30">Camino descendente</p><p class="p26" style="margin-top:6px">Amplía ×2 el mapa profundo y lo suma al mapa más fino</p></div>
-  <div class="a" style="--i:4;margin-top:34px"><p class="h30">Un tamaño por nivel</p><p class="p26" style="margin-top:6px">P3 busca las caras pequeñas y P5 las grandes</p></div>
-  <div class="a" style="--i:5;margin-top:34px"><p class="h30">Resultado</p><p class="p26" style="margin-top:6px">Caras de 16 a 512 px en la misma pasada</p></div>
+
+
+
+ALN = r"\( \mathbf{x}' = s\,R(\theta)\,\mathbf{x} + \mathbf{t} \)"
+steps = [('Rotación', '−26,0°', 'Endereza la cara: los ojos quedan en horizontal. En el ejemplo, la foto se ha girado 20° para que se vea mejor'),
+         ('Escalado', '× 0,193', 'Iguala el tamaño: la distancia entre los ojos pasa a ser la de la plantilla'),
+         ('Traslación', '→ (56, 72)', 'Centra la cara: el centro de los puntos va a su posición en la plantilla')]
+sr = ''.join(f'<div class="stepr" style="margin-top:{0 if i == 0 else 26}px"><p class="h30">{t} <span class="green" style="font-family:var(--body);font-size:26px;font-weight:700;margin-left:10px">{v}</span></p><p class="p22" style="margin-top:4px">{b}</p></div>' for i, (t, v, b) in enumerate(steps))
+slide(head('Alineación de la cara', 'TransFace-B se entrenó con caras alineadas así: ojos, nariz y boca <b>siempre en la misma zona</b> de la imagen. En producción hay que <b>alinear igual</b> para que cada parche muestre la misma parte de la cara.') + f"""
+<canvas class="abs a fade" style="--i:2;left:96px;top:250px" id="cvAlign" width="780" height="580" aria-label="La foto de Maeb se rota, se escala y se traslada hasta que sus cinco puntos coinciden con la plantilla de 112 por 112 píxeles"></canvas>
+<div class="abs a" style="--i:3;left:930px;top:262px;width:574px">{sr}
+  <p class="p26" style="margin-top:44px">{ALN}</p>
+  <p class="p22" style="margin-top:8px">Cuatro parámetros ajustados por mínimos cuadrados con los cinco puntos</p>
 </div>
-''', 'La pirámide, con los valores de la implementación usada. El punto que baja por el eje representa el camino descendente: el mapa profundo, que sabe qué es una cara, se amplía ×2 y se suma al mapa del nivel inferior a través de una conexión lateral. Así el mapa más fino, P3, que analiza la imagen cada 8 píxeles, también sabe qué es una cara. Cada cuadrado rosa es una de las anclas de ese nivel: 16 y 32 px en P3, 64 y 128 px en P4, 256 y 512 px en P5.',
-      'RetinaFace · 0:45–1:30', crumb='RetinaFace', scene='pyramid')
+""", 'Por qué se alinea. Las caras de entrenamiento de TransFace (Glint360K) están alineadas a 112 × 112 px con esta misma plantilla de cinco puntos, así que los ojos, la nariz y la boca aparecían siempre en la misma zona. En producción hay que aplicar exactamente la misma transformación: si la cara llegara girada, más grande o desplazada, el modelo recibiría algo distinto de lo que vio al entrenar. En un ViT importa especialmente porque cada parche lleva un embedding de posición aprendido: el mismo parche espera ver siempre la misma parte de la cara. Cómo se hace: el sistema ajusta por mínimos cuadrados una transformación de semejanza (cuatro parámetros: escala, ángulo y dos de traslación) que lleva los cinco puntos de RetinaFace a las posiciones de referencia de ArcFace, y recorta la imagen de 112 × 112 px. Para que la rotación se vea mejor, la animación parte de la foto de Maeb girada 20°, y así la rotación necesaria es de −26,0°; con la foto original es de solo −6,0°. La escala, 0,193, y el destino del centro de los puntos, (56, 72) en la plantilla, son los mismos. Los puntos no caen exactamente en los círculos porque cuatro parámetros no pueden ajustar diez coordenadas; el mayor desvío es el de la nariz, de unos 7 px. La semejanza no deforma la cara: conserva los ángulos y las proporciones.',
+      'Alineación · 1:10–1:50', crumb='Alineación', scene='align')
 
 # ================================================================== 6 TransFace
 caps = [('Parches y codificador', '144 parches de 9 × 9 px; la autoatención relaciona cada parche con todos los demás'),
-        ('Módulo SE', 'Pesa cada parche de 0 a 1 según cuánto aporta a la identidad; la plantilla se calcula con los parches ya ponderados'),
-        ('En rosa', 'Clasificación, DPAP y EHSM: solo intervienen durante el entrenamiento')]
+        ('Plantilla', '512 valores: es lo único que el sistema guarda y compara'),
+        ('Clasificación', 'Solo durante el entrenamiento: decide entre 360 000 personas y después se descarta')]
 cc = ''.join(f'<div class="a" style="--i:{i+3}"><p class="h30">{t}</p><p class="p22" style="margin-top:6px">{b}</p></div>' for i, (t, b) in enumerate(caps))
-slide(head('Arquitectura de TransFace', 'TransFace-B es un <i>vision transformer</i> (ViT) entrenado con Glint360K. Recibe la cara alineada y la resume en una plantilla de 512 valores; sus aportaciones, DPAP y EHSM, solo cambian el entrenamiento.') + f'''
+slide(head('Arquitectura de TransFace', 'TransFace-B es un <i>vision transformer</i> (ViT) entrenado con Glint360K. Recibe la cara alineada, la <b>divide en parches</b> y la resume en una <b>plantilla de 512 valores</b>.') + f'''
 <div class="a fade" style="--i:2">{tf_diagram().replace('style="left:96px;top:180px"', 'style="left:96px;top:236px"')}</div>
-<div class="abs" style="left:96px;top:700px;width:1408px;display:grid;grid-template-columns:1fr 1.55fr .9fr;gap:40px">{cc}</div>
-''', 'Arquitectura, animación basada en la figura 3 del artículo. Los parches se aplanan y una capa lineal los convierte en tokens, a los que se suma su posición. El codificador relaciona todos los tokens entre sí. El módulo SE (Squeeze-and-Excitation) resume cada token en un número y, con dos capas totalmente conectadas y una sigmoide, calcula 144 pesos entre 0 y 1. Cada token se multiplica por su peso y la cabeza final calcula los 512 valores con los tokens ya ponderados: esto ocurre también en el sistema, en cada consulta. Los pesos se calculan para cada imagen, así que cada cara tiene su propio mapa de importancia. Al entrenar, DPAP usa además esos pesos para elegir los siete parches dominantes. Por sí solo, el módulo SE mejora poco el resultado (IJB-C con FAR 10⁻⁶: de 86,14 % a 86,26 % en ViT-S). Lo rosa solo existe al entrenar: la clasificación entre las personas de Glint360K y las dos aportaciones del artículo. En uso, TransFace cuesta lo mismo que un ViT normal.',
-      'TransFace · 0:00–0:25', crumb='TransFace-B', scene='dia')
+<div class="abs" style="left:96px;top:640px;width:1408px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:40px">{cc}</div>
+''', 'Arquitectura, animación basada en la figura 3 del artículo. Los parches se aplanan y una capa lineal los convierte en tokens, a los que se suma su posición. El codificador relaciona todos los tokens entre sí. El módulo SE (Squeeze-and-Excitation) resume cada token en un número y, con dos capas totalmente conectadas y una sigmoide, calcula 144 pesos entre 0 y 1. Cada token se multiplica por su peso y la cabeza final calcula los 512 valores con los tokens ya ponderados: esto ocurre también en el sistema, en cada consulta. Los pesos se calculan para cada imagen, así que cada cara tiene su propio mapa de importancia. Al entrenar, DPAP usa además esos pesos para elegir los siete parches dominantes. Por sí solo, el módulo SE mejora poco el resultado (IJB-C con FAR 10⁻⁶: de 86,14 % a 86,26 % en ViT-S). La clasificación entre las personas de Glint360K solo existe al entrenar: obliga a la red a aprender rasgos de identidad y luego se descarta. El módulo SE se explica en la diapositiva siguiente.',
+      'TransFace · 0:00–0:20', crumb='TransFace-B', scene='dia')
+
+
+KAPPA = json.load(open(D + 'kappa_maeb.json'))
+def se_diagram():
+    km = max(KAPPA); top = sorted(range(144), key=lambda i: -KAPPA[i])[:4]
+    o = ['<svg class="dia" id="seDia" style="left:96px;top:262px" width="1408" height="560" viewBox="0 0 1408 560" aria-label="Los pesos del módulo SE se usan para ponderar cada parche antes de generar el template y, al entrenar, para elegir los parches que altera DPAP">', DEFS]
+    grid = ''.join(f'<line x1="{i*260/12:.1f}" y1="150" x2="{i*260/12:.1f}" y2="410" stroke="#fff" stroke-opacity=".7"/><line x1="0" y1="{150+i*260/12:.1f}" x2="260" y2="{150+i*260/12:.1f}" stroke="#fff" stroke-opacity=".7"/>' for i in range(1, 12))
+    o.append(f'<g data-s="1"><image href="img/alineada_maeb.png" x="0" y="150" width="260" height="260"/>{grid}<text class="t" x="0" y="446">Cara alineada</text><text class="ts" x="0" y="472">144 parches</text></g>')
+    o.append('<path data-s="2" class="arw" d="M270 280 L316 280"/>')
+    o.append('<g data-s="2"><rect x="324" y="226" width="190" height="108" rx="3" fill="#123624"/><text x="346" y="276" style="fill:#fff;font-size:24px;font-weight:700">Módulo SE</text><text x="346" y="306" style="fill:#E0B9B4;font-size:18px">un peso por parche</text></g>')
+    o.append('<path data-s="2" class="arw" d="M520 280 L560 280"/>')
+    bw = 250 / 144
+    bars = ''.join(f'<rect x="{572+i*bw:.2f}" y="{360-KAPPA[i]/km*170:.1f}" width="{bw*.8:.2f}" height="{KAPPA[i]/km*170:.1f}" fill="{"#123624" if i in top else "#C49089"}"/>' for i in range(144))
+    o.append(f'<g data-s="2"><text class="t" x="572" y="170">144 pesos entre 0 y 1</text>{bars}<line x1="572" y1="361" x2="822" y2="361" stroke="#8A9087" stroke-width="2"/><text class="ts" x="572" y="392">distintos en cada foto</text></g>')
+    o.append('<path data-s="3" class="arw" d="M834 270 C 880 270, 880 130, 924 130"/>')
+    o.append('<g data-s="3"><text class="t" x="940" y="24" style="fill:#123624">1. En cada consulta: ponderar</text><image href="img/se_ponderada.png" x="940" y="44" width="170" height="170"/><text class="ts" x="940" y="240">cada parche × su peso</text></g>')
+    o.append('<path data-s="3" class="arw" d="M1120 130 L1164 130"/>')
+    vb = ''.join(f'<rect x="{1188+i*9}" y="{130-(((i*37)%17)+4)*2.2:.0f}" width="6" height="{(((i*37)%17)+4)*2.2:.0f}" fill="#E0B9B4"/>' for i in range(22))
+    o.append(f'<g data-s="3"><rect x="1172" y="60" width="236" height="150" rx="3" fill="#123624"/>{vb}<text x="1188" y="166" style="fill:#fff;font-size:21px;font-weight:700"><tspan font-style="italic">Template</tspan>: 512 valores</text><text x="1188" y="192" style="fill:#E0B9B4;font-size:16px">de los parches ponderados</text></g>')
+    o.append('<path data-s="4" class="arw r" d="M834 290 C 880 290, 880 420, 924 420"/>')
+    o.append('<g data-s="4"><text class="t" x="940" y="314" style="fill:#8E5A53">2. Solo al entrenar: DPAP</text><image href="img/aug_dpap.png" x="940" y="334" width="170" height="170"/><text class="ts" x="940" y="530">se alteran los parches de más peso</text></g>')
+    o.append('<path data-s="4" class="arw r" d="M1120 420 L1164 420"/>')
+    o.append('<g data-s="4"><rect x="1172" y="350" width="236" height="140" rx="3" fill="#fff" stroke="#8E5A53" stroke-dasharray="7 5" stroke-width="2.5"/><text x="1188" y="404" style="fill:#8E5A53;font-size:21px;font-weight:700">Aumento de datos</text><text x="1188" y="432" style="fill:#8E5A53;font-size:16px">nueva foto de la misma</text><text x="1188" y="454" style="fill:#8E5A53;font-size:16px">persona para entrenar</text></g>')
+    o.append('</svg>')
+    return ''.join(o)
+
+slide(head('Módulo SE: el peso de cada parche', 'El módulo SE calcula <b>un peso entre 0 y 1 por parche</b>. Sirve para <b>ponderar cada parche antes de generar el <i>template</i></b> y, al entrenar, para <b>elegir qué parches altera DPAP</b>.') + f"""
+<div class="a fade" style="--i:2">{se_diagram()}</div>
+""", 'Módulo SE con los pesos reales de la foto de Maeb, calculados con el modelo del sistema. Cada token se resume en un número; dos capas totalmente conectadas, una ReLU y una sigmoide dan 144 pesos entre 0 y 1. Primer uso, en cada consulta: antes de generar el template, cada parche se multiplica por su peso, y la cabeza final calcula los 512 valores a partir de los parches ya ponderados (en la cara, los parches con menos peso se aclaran). Segundo uso, solo al entrenar TransFace: DPAP toma los parches de más peso y altera su textura para crear una nueva foto de la misma persona; la imagen es la versión de la foto de Maeb con los siete parches dominantes alterados. Los cuatro pesos más altos son 0,96, 0,82, 0,71 y 0,62 y la mediana es 0,15. En esta foto, los parches de más peso caen en el borde y el fondo, no en los ojos: el peso refleja lo que la red aprendió a usar. Por sí solo el módulo SE mejora poco (IJB-C con FAR 10⁻⁶: de 86,14 % a 86,26 % en ViT-S).',
+      'TransFace · 0:20–0:40', crumb='TransFace-B', scene='dia')
 
 ARCF = r'\[ \mathcal{L} = -\log \frac{e^{\,s\cos(\theta_{y}+m)}}{e^{\,s\cos(\theta_{y}+m)} + \sum_{j\neq y} e^{\,s\cos\theta_{j}}} \]'
-slide(head('Entrenamiento con margen angular (ArcFace)', 'Durante el entrenamiento, la red clasifica cada foto entre las 360 000 personas de Glint360K. Después se descarta la clasificación y se conserva el vector de 512 valores.') + f'''
-<canvas class="scene a fade" style="--i:2;left:96px;top:250px" id="cvSph" width="600" height="600" aria-label="Hiperesfera con cuatro identidades: los puntos de cada persona pasan de estar dispersos a agruparse alrededor de su dirección"></canvas>
-<div class="abs" style="left:760px;top:270px;width:744px">
+slide(head('Entrenamiento con margen angular (ArcFace)') + f'''
+<div class="mstate abs a" style="--i:2;left:96px;top:170px"><span class="off">Sin margen</span><span class="mg">Con margen en la clase correcta</span></div>
+<canvas class="scene a fade" style="--i:2;left:96px;top:226px" id="cvSph" width="600" height="600" aria-label="Hiperesfera con cuatro identidades: sin margen las fotos de cada persona están dispersas; con margen en la clase correcta se agrupan y se separan de las demás"></canvas>
+<div class="abs" style="left:760px;top:200px;width:744px">
   <div class="eq a" style="--i:3;text-align:left;font-size:29px">{ARCF}</div>
-  <div class="a" style="--i:4;margin-top:20px">{li('m', 'Margen de 0,5 rad (≈ 29°) sumado al ángulo con la persona correcta')}{li('s', 'Escala de 64 que amplifica las diferencias entre aciertos y errores')}</div>
-  <p class="p26 a" style="--i:5;margin-top:26px">Para acertar con el margen, la red tiene que agrupar mucho las fotos de cada persona y separarlas de las demás. Por eso basta un umbral sobre el coseno.</p>
-  <p class="p22 a" style="--i:6;margin-top:18px">En la esfera, cada color es una persona y cada punto, una foto</p>
+  <div class="a" style="--i:4;margin-top:16px">{li('m', 'Margen de 0,5 rad (≈ 29°), solo en la clase correcta \\(\\theta_y\\) y solo al entrenar')}{li('·', 'Las demás clases \\(\\theta_j\\) no llevan margen')}</div>
+  <div class="a" style="--i:5;margin-top:24px"><p class="h30">Objetivos</p><div style="margin-top:10px">{li('•', 'Fotos de una misma persona más juntas: menor distancia intraclase')}{li('•', 'Fotos de personas distintas más separadas: mayor separación interclase')}</div></div>
+  <p class="p22 a" style="--i:6;margin-top:16px">Cada color es una persona y cada punto, una foto</p>
 </div>
-''', 'ArcFace normaliza el vector y los pesos de cada clase, de modo que la puntuación depende solo del ángulo. El margen hace que la foto cuente como si estuviera 0,5 rad más lejos de su persona: no basta con ganar por poco. En la esfera, sin margen las fotos de cada persona se dispersan; con margen se compactan y queda un espacio vacío entre personas.',
-      'TransFace · 0:25–0:50', crumb='TransFace-B', scene='sphere')
-
-augs = [('original', 'Original', AUG['aug_original'], ''), ('mixup', 'Mixup', AUG['aug_mixup'], 'bad'), ('cutmix', 'CutMix', AUG['aug_cutmix'], 'bad'),
-        ('erasing', 'Erasing', AUG['aug_erasing'], 'bad'), ('dpap', 'DPAP', AUG['aug_dpap'], '')]
-ac = ''.join(f'<div class="col l" data-s="{i+1}" style="width:256px"><img class="face" src="img/aug_{k}.png" style="width:256px;height:256px" alt="Cara de Maeb, {t}"><p class="h30" style="margin-top:14px">{t}</p><div style="width:256px">{meter(v, c)}</div><p class="meter-v {"rose" if c else "green"}">{fmt(v)}</p></div>' for i, (k, t, v, c) in enumerate(augs))
-slide(head('Aumento de datos y conservación de la identidad', 'Los aumentos habituales mezclan o borran zonas de la cara, y la foto deja de parecerse a la persona. DPAP solo altera la textura de los parches dominantes. Cada valor es la similitud con la foto original según TransFace-B.') + f'''
-<div class="dia abs a fade" style="--i:2;left:96px;top:296px;width:1408px;display:flex;justify-content:space-between">{ac}</div>
-<p class="p22 abs a" style="--i:3;left:96px;top:800px">Experimento propio con la foto de inscripción de Maeb, que reproduce la figura 1 del artículo</p>
-''', 'El problema que motiva TransFace. Mixup mezcla dos caras y la similitud con la original cae a 0,226; CutMix pega los ojos de otra persona (0,381); Erasing tapa una zona con ruido (0,572). Con estos aumentos, la red aprende con fotos que ya no son de la persona indicada. DPAP altera la textura de los siete parches que más pesan y la similitud se mantiene en 0,995.',
-      'TransFace · 0:50–1:15', crumb='TransFace-B', scene='dia')
-
-dps = [('maeb', 'Maeb'), ('falete', 'Falete'), ('keanu', 'Keanu Reeves')]
-dc = ''.join(f'<div class="col l a" style="--i:{i+4}"><div class="flip" style="width:200px;height:200px"><img src="img/dp_{k}_o.png" alt="{n}, original"><img class="p" src="img/dp_{k}_p.png" alt="{n} tras DPAP"></div><p class="p22" style="margin-top:10px">{n}: <b class="green">{fmt(AUG["dp_"+k])}</b></p></div>' for i, (k, n) in enumerate(dps))
-slide(head('DPAP: amplitud y fase', 'La transformada de Fourier separa una imagen en amplitud, que describe la textura y el contraste, y fase, que describe la posición de los bordes y la forma. DPAP mezcla la amplitud de los parches dominantes con la de otra cara y conserva su fase.') + f'''
-<p class="flabel a" style="--i:2;left:96px;top:292px;color:var(--primary)">Se cambia la amplitud: el pico se mantiene</p>
-<p class="flabel a" style="--i:2;left:96px;top:462px;color:var(--rose-dark)">Se cambia la fase: la forma desaparece</p>
-<canvas class="scene a fade" style="--i:2;left:96px;top:290px" id="cvFou" width="820" height="340" aria-label="Señal formada por seis ondas: al cambiar las amplitudes el pico sigue en su sitio; al cambiar las fases desaparece"></canvas>
-<div class="abs" style="left:980px;top:292px;width:524px;display:grid;grid-template-columns:1fr 1fr;gap:28px 24px">{dc}
-  <p class="p22 a" style="--i:7;align-self:center">Similitud entre la cara original y la alterada, que se alternan</p>
-</div>
-''', 'Una imagen es una suma de ondas. Arriba se cambian las amplitudes y el pico, que representa un borde, sigue en su sitio; abajo se cambian las fases y la forma desaparece. DPAP aplica el cambio de amplitud a los parches que más pesan: la identidad se conserva (similitud en torno a 0,95 en estas tres caras de la galería, con 15 parches alterados) y el modelo deja de depender solo de esos parches.',
-      'TransFace · 1:15–1:40', crumb='TransFace-B', scene='fourier')
-
+''', 'Durante el entrenamiento, la red clasifica cada foto entre las 360 000 personas de Glint360K; después se descarta la clasificación y se conserva el vector de 512 valores. ArcFace normaliza el vector y los pesos de cada clase, de modo que la puntuación depende solo del ángulo. Durante el entrenamiento, el margen m = 0,5 rad se suma solo al ángulo con la clase correcta (θ_y): la foto cuenta como si estuviera 0,5 rad más lejos de su persona, y para acertar la red tiene que acercarla mucho más. Los ángulos con las demás clases (θ_j) no llevan margen. El resultado es menor distancia intraclase y mayor separación interclase. En la animación, la etiqueta de arriba indica si se aplica el margen; la foto marcada muestra su ángulo con su clase (verde, con la extensión discontinua del margen cuando se aplica) y con otra clase (rosa, siempre sin margen). Sin margen las fotos de cada persona se dispersan; con margen se compactan. La escala s = 64 amplifica las diferencias entre aciertos y errores. En producción no hay margen ni clasificación: solo se compara el coseno entre templates.',
+      'TransFace · 0:40–1:00', crumb='TransFace-B', scene='sphere')
 
 EH = r'\[ \eta = 1 + e^{-\gamma \sum_{i} E_i} \]'
 top_e = ['7,70', '7,65', '7,83', '7,81', '7,59', '7,71']; bot_e = ['5,82', '5,73', '5,91', '6,33', '6,20', '6,43']
 def frow(pref, vals, kind):
-    return ''.join(f'<div class="col l" style="width:150px"><img class="face" src="img/f4_{pref}{i}.png" style="width:150px;height:118px;object-fit:cover" alt=""><div style="width:150px">{meter(float(v.replace(",", "."))/8, kind)}</div><p class="p22" style="margin-top:4px"><b>{v}</b></p></div>' for i, v in enumerate(vals))
-slide(head('EHSM: más peso a las fotos difíciles', 'EHSM mide la información de cada foto del entrenamiento con la entropía de sus tokens. Cuanto menos información tiene una foto, más pesa en la pérdida.') + f"""
+    return ''.join(f'<div class="col l" style="width:150px"><img class="face" src="img/f4_{pref}{i}.png" style="width:150px;height:118px;object-fit:cover" alt=""><div style="width:150px">{meter(float(v.replace(",", "."))/8, kind).replace('<u></u>', '')}</div><p class="p22" style="margin-top:4px"><b>{v}</b></p></div>' for i, v in enumerate(vals))
+slide(head('EHSM: más peso a las fotos difíciles', 'Sin EHSM, el entrenamiento se centraba en las imágenes con <b>mucha información (alta entropía)</b>, que son la mayoría, y las imágenes con <b>poca información (baja entropía)</b>, que son minoría, <b>apenas influían</b>. EHSM <b>multiplica la pérdida</b> de cada imagen por un peso que crece cuando la entropía es baja, <b>hasta el doble</b>. Así las <b>fotos difíciles pesan más</b> y la red aprende a reconocerlas.') + f"""
 <div class="dia a fade" style="--i:2">
-  <div class="abs" data-s="1" style="left:96px;top:250px;width:1408px;display:flex;gap:28px;align-items:flex-start"><div style="width:240px"><p class="h30">Fotos nítidas</p><p class="p22">mucha información</p></div><div style="display:flex;gap:14px">{frow('0', top_e, '')}</div></div>
-  <div class="abs" data-s="2" style="left:96px;top:465px;width:1408px;display:flex;gap:28px;align-items:flex-start"><div style="width:240px"><p class="h30 rose">Fotos difíciles</p><p class="p22">borrosas, oscuras o de perfil: poca información</p></div><div style="display:flex;gap:14px">{frow('1', bot_e, 'warn')}</div></div>
-  <div class="eq abs" data-s="3" style="left:96px;top:690px;width:440px;text-align:left">{EH}</div>
-  <p class="p26 abs" data-s="3" style="left:560px;top:705px;width:944px">Entropía <i>E</i> baja → peso η mayor, hasta el doble. La red también aprende a que todos los parches lleven información.</p>
+  <div class="abs" data-s="1" style="left:96px;top:318px;width:1408px;display:flex;gap:28px;align-items:flex-start"><div style="width:240px"><p class="h30">Fotos nítidas</p><p class="p22">mucha información</p></div><div style="display:flex;gap:14px">{frow('0', top_e, '')}</div></div>
+  <div class="abs" data-s="2" style="left:96px;top:520px;width:1408px;display:flex;gap:28px;align-items:flex-start"><div style="width:240px"><p class="h30 rose">Fotos difíciles</p><p class="p22">borrosas, oscuras o de perfil: poca información</p></div><div style="display:flex;gap:14px">{frow('1', bot_e, 'warn')}</div></div>
+  <div class="eq abs" data-s="3" style="left:96px;top:722px;width:440px;text-align:left">{EH}</div>
+  <p class="p26 abs" data-s="3" style="left:560px;top:738px;width:944px">Peso η de la pérdida: entre 1 y 2 según la entropía <i>E</i> de los tokens</p>
 </div>
 """, 'EHSM (Entropy-guided Hard Sample Mining). Animación con las caras y los valores de entropía de la figura 4 del artículo: cada columna es una persona, arriba en una foto nítida (≈ 7,7) y abajo en una foto borrosa, oscura o de perfil (≈ 6). EHSM suma la entropía de los tokens y la convierte en un peso η = 1 + e^(−γ ΣE): una foto con poca información puede pesar hasta el doble en la pérdida. Al minimizar la pérdida, la red también aprende a repartir la información entre todos los parches. Solo actúa durante el entrenamiento. En el artículo, SE + DPAP + EHSM suben la TAR en IJB-C con FAR 10⁻⁶ de 86,14 % a 86,75 % en ViT-S.',
+      'TransFace · 1:00–1:20', crumb='TransFace-B', scene='dia')
+
+
+augs = [('original', 'Original', AUG['aug_original'], ''), ('mixup', 'Mixup', AUG['aug_mixup'], 'bad'), ('cutmix', 'CutMix', AUG['aug_cutmix'], 'bad'),
+        ('erasing', 'Erasing', AUG['aug_erasing'], 'bad'), ('dpap', 'DPAP', AUG['aug_dpap'], '')]
+DESC = {'original': 'Foto sin alterar', 'mixup': 'Mezclada con la cara de Falete', 'cutmix': 'Con los ojos de Falete pegados', 'erasing': 'Con una zona tapada por ruido', 'dpap': 'Textura alterada en 7 parches'}
+ac = ''.join(f'<div class="col l" data-s="{i+1}" style="width:256px"><img class="face" src="img/aug_{k}.png" style="width:256px;height:256px" alt="Cara de Maeb, {t}"><p class="h30" style="margin-top:14px">{t}</p><p class="p22" style="margin-top:2px;min-height:58px">{DESC[k]}</p><div style="width:256px">{meter(v, c)}</div><p class="meter-v {"rose" if c else "green"}">{fmt(v)}</p><p class="p22" style="margin-top:6px">similitud con la original</p></div>' for i, (k, t, v, c) in enumerate(augs))
+slide(head('Aumento de datos y conservación de la identidad', 'Los aumentos habituales mezclan o borran zonas de la cara, y la foto <b>deja de parecerse a la persona</b>. DPAP <b>solo altera la textura</b> de los parches dominantes.') + f'''
+<div class="dia abs a fade" style="--i:2;left:96px;top:296px;width:1408px;display:flex;justify-content:space-between">{ac}</div>
+''', 'El problema que motiva TransFace. Experimento propio con la foto de inscripción de Maeb que reproduce la figura 1 del artículo; cada número es la similitud coseno, calculada con TransFace-B, entre la versión alterada y la foto original. Mixup mezcla dos caras y la similitud con la original cae a 0,226; CutMix pega los ojos de otra persona (0,381); Erasing tapa una zona con ruido (0,572). Con estos aumentos, la red aprende con fotos que ya no son de la persona indicada. DPAP altera la textura de los siete parches que más pesan y la similitud se mantiene en 0,995.',
+      'TransFace · 1:20–1:40', crumb='TransFace-B', scene='dia')
+
+def dpap_diagram():
+    DOM = [(9, 11), (6, 7), (9, 0), (7, 1), (2, 11), (1, 9), (1, 7)]
+    o = ['<svg class="dia" id="dpDia" style="left:96px;top:282px" width="1408" height="540" viewBox="0 0 1408 540" aria-label="DPAP sobre un parche dominante de la cara de Maeb: se separa en amplitud y fase, se mezcla la amplitud con la de otra cara, se conserva la fase y se obtiene un parche alterado">', DEFS]
+    box = ''.join(f'<rect x="{c*20}" y="{110+r*20}" width="20" height="20" fill="none" stroke="{"#8E5A53" if (r, c) == (6, 7) else "#123624"}" stroke-width="{4 if (r, c) == (6, 7) else 2.5}"/>' for r, c in DOM)
+    o.append(f'<g data-s="1"><image href="img/alineada_maeb.png" x="0" y="110" width="240" height="240"/>{box}<text class="t" x="0" y="388">7 parches dominantes</text><text class="ts" x="0" y="414">elegidos por el módulo SE</text></g>')
+    o.append('<path data-s="2" class="arw r" d="M162 240 L292 240"/>')
+    o.append('<g data-s="2"><image href="img/dp_parche.png" x="300" y="170" width="140" height="140"/><text class="t" x="300" y="342">Parche</text></g>')
+    o.append('<path data-s="3" class="arw" d="M446 210 C 470 210, 470 110, 494 110"/><path data-s="3" class="arw" d="M446 270 C 470 270, 470 400, 494 400"/>')
+    o.append('<g data-s="3"><image href="img/dp_amp.png" x="500" y="50" width="120" height="120"/><text class="t" x="500" y="32">Amplitud</text><text class="ts" x="500" y="196">contraste y textura</text></g>')
+    o.append('<g data-s="3"><image href="img/dp_fase.png" x="500" y="340" width="120" height="120"/><text class="t" x="500" y="322">Fase</text><text class="ts" x="500" y="486">forma y bordes</text></g>')
+    o.append('<g data-s="4"><text x="640" y="122" style="font-size:40px;font-weight:700;fill:#8E5A53">+</text><image href="img/dp_amp_otra.png" x="680" y="50" width="120" height="120"/><text class="ts" x="680" y="196">de otra cara</text></g>')
+    o.append('<path data-s="4" class="arw r" d="M808 110 L852 110"/>')
+    o.append('<g data-s="4"><image href="img/dp_amp_mezcla.png" x="860" y="50" width="120" height="120"/><text class="t" x="860" y="32" style="fill:#8E5A53">Mezcla</text><text class="ts" x="860" y="196">80 % y 20 %</text></g>')
+    o.append('<path data-s="5" class="arw" d="M628 400 L852 400"/>')
+    o.append('<g data-s="5"><image href="img/dp_fase.png" x="860" y="340" width="120" height="120"/><text class="t" x="860" y="322" style="fill:#123624">Misma fase</text></g>')
+    o.append('<path data-s="5" class="arw" d="M986 110 C 1012 110, 1012 210, 1034 214"/><path data-s="5" class="arw" d="M986 400 C 1012 400, 1012 290, 1034 280"/>')
+    o.append('<g data-s="5"><image href="img/dp_parche_nuevo.png" x="1040" y="170" width="140" height="140"/><text class="t" x="1040" y="342">Parche alterado</text></g>')
+    o.append('<path data-s="6" class="arw" d="M1186 240 L1214 240"/>')
+    o.append('<g data-s="6"><image href="img/aug_dpap.png" x="1220" y="146" width="188" height="188"/><text x="1220" y="392" style="font-size:40px;font-weight:700;fill:#123624;font-family:var(--display)">0,995</text><text class="ts" x="1220" y="420">similitud con</text><text class="ts" x="1220" y="442">la original</text></g>')
+    o.append('</svg>')
+    return ''.join(o)
+
+slide(head('DPAP: amplitud y fase', 'DPAP trata cada parche dominante, elegido por el módulo SE, como una suma de ondas. <b>Conserva la fase</b>, que fija la forma y la posición de los bordes, y <b>mezcla la amplitud</b>, que aporta el contraste y la textura, con la de otra cara. <b>La identidad se mantiene</b>, pero la red deja de depender solo de esos parches.') + f"""
+<div class="a fade" style="--i:2">{dpap_diagram()}</div>
+""", 'DPAP paso a paso sobre un parche real de la cara de Maeb (fila 6, columna 7), uno de los siete dominantes según el módulo SE. La transformada de Fourier separa el parche en amplitud (cuánto hay de cada onda: contraste y textura) y fase (dónde está cada onda: forma y bordes). La amplitud se mezcla con la del mismo parche de otra cara, en este ejemplo un 80 % propia y un 20 % de la de Falete, y la fase se conserva. Al invertir la transformada sale un parche con la misma forma y otro tono y textura. Aplicado a los siete parches dominantes, la cara sigue siendo de Maeb: similitud de 0,995 con la original. En el entrenamiento el porcentaje y la cara de la mezcla cambian en cada iteración, así que el modelo no puede depender solo de esos parches. Las imágenes de amplitud y fase están calculadas sobre ese parche; el gris de la amplitud está en escala logarítmica.',
       'TransFace · 1:40–2:00', crumb='TransFace-B', scene='dia')
+
+
+chain = [('Contraseña', 'la introduce el operador'), ('Clave maestra', 'aleatoria; scrypt la protege con la contraseña'),
+         ('Claves derivadas', 'HKDF-SHA-256: una para el catálogo y una por identidad'), ('Plantilla cifrada', 'AES-256-GCM cifra y autentica')]
+ch = '<span class="ar"></span>'.join(f'<div class="st"><p class="title">{t}</p><p class="body">{b}</p></div>' for t, b in chain)
+slide(head('Protección de las plantillas', 'Las plantillas y el catálogo se guardan <b>cifrados</b>. La contraseña no cifra los datos directamente: <b>desbloquea una clave maestra</b>, de la que se deriva <b>una clave distinta para cada persona</b>.') + f'''
+<div class="chain a abs" id="keyChain" style="--i:2;left:96px;width:1408px;top:280px;--sth:130px">{ch}</div>
+<div class="abs a" style="--i:3;left:96px;top:500px;width:1408px">
+  {li('✓', 'Se rechazan una contraseña incorrecta y los datos cifrados manipulados')}
+  {li('✓', 'Las funciones que reciben un vector rechazan la copia exacta de una plantilla inscrita')}
+  {li('✗', 'Las fotografías de inscripción se archivan sin cifrar, fuera del catálogo', 'rose')}
+</div>
+''', 'Ya se ha visto cómo se obtiene la plantilla; esta diapositiva explica cómo se guarda. Para qué sirve cada pieza. La contraseña solo desbloquea la clave maestra aleatoria; por eso cambiar la contraseña no obliga a recifrar el catálogo. HKDF deriva una clave para el catálogo y otra para cada identidad. AES-256-GCM cifra y además autentica: cualquier modificación se detecta al abrir. La limitación conocida es que las imágenes archivadas se guardan en claro y dependen de los permisos del directorio.',
+      'Almacenamiento · 0:30', crumb='Sistema', scene='crypto')
 
 # ================================================================== evaluación
 
-slide(head('Diseño de la evaluación', 'La evaluación combina tres conjuntos de imágenes: variaciones sintéticas para fijar el umbral, fotografías reales de control y casos de estrés pensados para encontrar los límites del sistema.') + f"""
+slide(head('Diseño de la evaluación', 'La evaluación combina tres conjuntos de imágenes: <b>variaciones sintéticas</b> para fijar el umbral, <b>fotografías reales de control</b> y <b>casos de estrés</b> pensados para encontrar los límites del sistema.') + f"""
 <div class="abs" style="left:96px;top:270px;width:1408px;display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:56px">
   <div class="a" style="--i:2"><p class="bignum green">600</p><p class="h30" style="margin-top:8px">Calibración sintética</p>
     <p class="p26" style="margin-top:10px">12 variaciones de cada foto de inscripción y 30 625 pares impostores. En 200 particiones, la mitad de evaluación obtuvo un 100 % de acierto en la primera posición</p></div>
@@ -222,7 +279,7 @@ rowsT = [('Fotos en las que RetinaFace encontró la cara', '49 de 50', '41 de 41
          ('Falsos rechazos en capturas comparables', '3 de 48', '5 de 17', ''), ('Falsas aceptaciones entre inscritos', '0 de 2352', '0 de 833', 'hl'),
          ('Fallos de captura (cero o varias caras)', '2', '6', ''), ('Errores técnicos', '0', '0', '')]
 tb = ''.join(f'<tr class="{c}"><td>{a}</td><td class="r">{b}</td><td class="r">{d}</td></tr>' for a, b, d, c in rowsT)
-slide(head('Resultados con fotografías reales', 'Cada consulta con una única cara pasa por una identificación 1:N y por 50 verificaciones 1:1, con el umbral 0,406 en ambos modos.') + f"""
+slide(head('Resultados con fotografías reales', 'Cada consulta con una única cara pasa por <b>una identificación 1:N</b> y por <b>50 verificaciones 1:1</b>, con el umbral 0,406 en ambos modos.') + f"""
 <div class="abs a" style="--i:2;left:96px;top:240px;width:1408px"><table class="dt big" style="width:100%">
 <thead><tr><th style="width:60%">Medida</th><th class="r">Controles</th><th class="r">Casos de estrés</th></tr></thead><tbody>{tb}</tbody></table></div>
 <p class="p26 abs a" style="--i:3;left:96px;top:740px;width:1408px">Personas no inscritas: <b class="green">0 falsas identificaciones</b> en 14 capturas y <b class="green">0 falsas aceptaciones</b> en 700 verificaciones</p>
@@ -274,7 +331,7 @@ imp = [('marykate', 'ashley', 'Gemelas Olsen', .887), ('james', 'oliver', 'Gemel
 alts = {'marykate': 'Mary-Kate Olsen', 'ashley': 'Ashley Olsen', 'james': 'James Phelps', 'oliver': 'Oliver Phelps', 'keanu': 'Keanu Reeves, foto inscrita',
         'keanu_ia': 'Retrato de Keanu Reeves generado por IA', 'keanu_3d': 'Keanu Reeves como personaje 3D de videojuego'}
 cards = ''.join(f'<div class="col l a" style="--i:{i+2};width:332px"><div style="display:flex;gap:8px"><img class="face" src="img/{a}.jpg" style="width:162px;height:216px;object-fit:cover" alt="{alts[a]}"><img class="face" src="img/{b}.jpg" style="width:162px;height:216px;object-fit:cover" alt="{alts[b]}"></div><p class="h30" style="margin-top:12px;font-size:26px">{t}</p><div style="width:332px">{meter(s, "bad")}</div><p class="meter-v rose">{fmt(s)}</p></div>' for i, (a, b, t, s) in enumerate(imp))
-slide(head('Suplantaciones aceptadas', 'Cuatro consultas se aceptaron como otra identidad inscrita, en verificación y en identificación. En cada pareja, la foto inscrita está a la izquierda y la consulta, a la derecha.') + f'''
+slide(head('Suplantaciones aceptadas', '<b>Cuatro consultas se aceptaron como otra identidad inscrita</b>, en verificación y en identificación. En cada pareja, la foto inscrita está a la izquierda y la consulta, a la derecha.') + f'''
 <div class="abs" style="left:96px;top:270px;width:1408px;display:flex;justify-content:space-between">{cards}</div>
 <div class="abs a" style="--i:6;left:96px;top:700px;width:1408px">
   {li('·', 'Una similitud alta solo acredita parecido facial')}
@@ -289,7 +346,7 @@ def rcol(i, k, a, c, sc):
     m = f'<div style="width:256px">{meter(sc, "warn")}</div><p class="meter-v rose">{fmt(sc)}</p>' if sc is not None else '<p class="p22" style="margin-top:12px">RetinaFace no encontró la cara: no se llega a comparar</p>'
     return f'<div class="col l a" style="--i:{i+2};width:256px"><img class="face" src="img/{k}.jpg" style="width:256px;height:300px;object-fit:cover;object-position:50% 25%" alt="{a}"><p class="h30" style="margin-top:12px;font-size:25px">{c}</p>{m}</div>'
 ph = ''.join(rcol(i, *r) for i, r in enumerate(rej))
-slide(head('Errores con personas inscritas', 'RetinaFace no encontró la cara de un control, Adam Pearson. En los casos de estrés, la similitud con la plantilla propia quedó por debajo de 0,406 por la edad, la caracterización o la oclusión de los ojos.') + f"""
+slide(head('Errores con personas inscritas', 'RetinaFace <b>no encontró la cara</b> de un control, Adam Pearson. En los casos de estrés, la similitud quedó por debajo de 0,406 por <b>la edad, la caracterización o la oclusión de los ojos</b>.') + f"""
 <div class="abs" style="left:96px;top:260px;width:1408px;display:flex;justify-content:space-between">{ph}</div>
 <p class="p26 abs a" style="--i:8;left:96px;top:790px">Bajar el umbral recuperaría algunos casos, pero lo acercaría al impostor más parecido: 0,372</p>
 """, 'Errores con personas inscritas. Adam Pearson es un control: RetinaFace no detectó ninguna cara en su foto, así que la consulta se cuenta como fallo de captura y no llega a compararse. Es compatible con que su rostro se aparte mucho de las caras con las que se entrenó el detector. En los casos de estrés: Santiago Segura con una foto de 1991; Lady Gaga disfrazada; Christian Bale caracterizado como Dick Cheney en Vice, con mucho más peso; Samuel L. Jackson con un parche en el ojo. Bajar el umbral acercaría el sistema al impostor más parecido, Abdu Rozik como Hasbulla, con 0,372.',
