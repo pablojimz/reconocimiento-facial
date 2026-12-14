@@ -414,25 +414,73 @@ slide(head('Errores con personas inscritas', 'RetinaFace <b>no encontró la cara
       'Evaluación · 2:30–3:00', crumb='Evaluación')
 
 # ================================================================== evaluación recibida
-for n in (1, 2, 3):
-    slide(head(f'Vulnerabilidad {n} detectada por el grupo evaluador', '[Descripción breve del ataque y de su resultado]') + f'''
-<div class="slot abs a" style="--i:2;left:96px;top:270px;width:640px;height:520px">[Imagen del ataque]</div>
-<div class="abs" style="left:800px;top:270px;width:704px">
-  <div class="a" style="--i:3"><p class="h30">Ataque</p><p class="p26" style="margin-top:6px;color:var(--outline)">[Imagen o técnica usada]</p></div>
-  <div class="a" style="--i:4;margin-top:40px"><p class="h30">Respuesta del sistema</p><p class="p26" style="margin-top:6px;color:var(--outline)">[Decisión y similitud]</p></div>
-  <div class="a" style="--i:5;margin-top:40px"><p class="h30">Causa y mitigación</p><p class="p26" style="margin-top:6px;color:var(--outline)">[Causa probable y medida propuesta]</p></div>
+def vcol(rows, gap=30, size='p26'):
+    return '<div class="abs" style="left:820px;top:262px;width:684px">' + ''.join(f'<div class="a" style="--i:{i+3};margin-top:{0 if i == 0 else gap}px"><p class="h30{" rose" if t == "Limitaciones" else ""}">{t}</p><p class="{size}" style="margin-top:6px">{b}</p></div>' for i, (t, b) in enumerate(rows)) + '</div>'
+
+slide(head('Vulnerabilidad 1: suplantación adversarial', 'Detectada por el grupo evaluador, <b>severidad crítica</b>. Con los pesos públicos de TransFace-B, el atacante <b>modifica su propia foto de forma invisible</b> hasta que el sistema la acepta <b>como otra persona</b>.') + """
+<div class="abs a" style="--i:2;left:96px;top:270px;width:680px;display:flex;gap:16px">
+  <div class="col l"><img class="face" src="img/aud_adv_orig.png" style="width:210px;height:472px;object-fit:cover" alt="Foto original del atacante"><p class="p22" style="margin-top:8px"><b>Foto del atacante</b></p></div>
+  <div class="col l"><img class="face" src="img/aud_adv_pert.png" style="width:210px;height:472px;object-fit:cover" alt="La misma foto con la perturbación adversarial"><p class="p22" style="margin-top:8px"><b>Con perturbación</b></p></div>
+  <div class="col l"><img class="face" src="img/aud_adv_diff.png" style="width:210px;height:472px;object-fit:cover" alt="Diferencia entre las dos fotos"><p class="p22" style="margin-top:8px"><b>Diferencia</b></p></div>
 </div>
-''', f'Vulnerabilidad {n} detectada por el grupo evaluador. Diapositiva por completar.', f'Evaluación recibida · vulnerabilidad {n}', crumb='Evaluación recibida')
+""" + vcol([('Ataque', 'Ataque adversarial PGD: cambia cada píxel como mucho 8 de 255 niveles, una diferencia invisible'),
+            ('Resultado', 'Aceptada como Jackie Chan con 0,984, con el pipeline completo. 9 de 9 suplantaciones; sobrevive a JPEG'),
+            ('Mitigación', 'Captura en vivo con prueba de vida y un segundo factor; no aceptar fotos digitales enviadas por el usuario')])
+    + '<p class="p26 abs a" style="--i:7;left:820px;top:690px;width:684px">Si el sistema <b>captura la cara en vivo y con prueba de vida</b>, este ataque es <b>mucho más difícil</b>: la perturbación tendría que sobrevivir a la cámara.</p>',
+      'Vulnerabilidad H2.1 del informe (TM02), de severidad crítica. Ejemplo real del informe: la foto de Keanu Reeves con una perturbación de como mucho 8/255 por píxel se acepta como Jackie Chan con similitud 0,984 a través del pipeline completo (RetinaFace, alineación y TransFace-B); sin perturbar, la similitud entre ambos era −0,05. En sus pruebas, 9 de 9 suplantaciones en el pipeline completo; con 2/255 ya se cruza el umbral, y con 8/255 sobrevive a una compresión JPEG de calidad 85. Incluso sin acceso a la base de datos, usando otra foto pública de la víctima, suplantaron a 2 de 3. Funciona porque los pesos del modelo son públicos y no hay entrenamiento adversarial ni control del canal de captura. Es la misma conclusión que nuestra evaluación con IA y 3D, llevada al extremo: el sistema solo mide parecido. Matiz: el ataque necesita enviar la imagen digital directamente al sistema, como permite el nuestro al recibir archivos. Con captura en vivo y prueba de vida, la perturbación tendría que imprimirse o mostrarse en pantalla y sobrevivir a la cámara, lo que los evaluadores no probaron y es mucho más difícil.',
+      'Evaluación recibida · 0:00–0:30', crumb='Evaluación recibida')
+
+vrow = lambda e, txt, ok, res: f'<div class="a" style="--i:{e};display:flex;align-items:baseline;gap:22px;margin-top:{0 if e == 2 else 34}px"><span style="font:600 30px/1 var(--body);min-width:300px">{txt}</span><span class="p26"><b class="{"green" if ok else "rose"}">{"✓" if ok else "✗"} {res}</b></span></div>'
+slide(head('Vulnerabilidad 2: la protección anti-copia se salta', 'Detectada por el grupo evaluador, <b>severidad alta</b>. Las funciones que reciben un vector rechazan la copia exacta de una plantilla inscrita, pero <b>cualquier cambio mínimo la deja pasar</b>.') + f"""
+<div class="abs" style="left:96px;top:290px;width:700px">
+  {vrow(2, 'Plantilla robada t', True, 'rechazada')}
+  {vrow(3, '1,0000001 · t', False, 'aceptada, coseno 1,0')}
+  {vrow(4, '2 · t', False, 'aceptada, coseno 1,0')}
+  {vrow(5, 't + ruido mínimo', False, 'aceptada')}
+  <p class="a" style="--i:6;margin-top:46px;font:700 64px var(--display);color:var(--rose-dark)">50 de 50</p>
+  <p class="p22 a" style="--i:6">identidades aceptadas con el vector modificado</p>
+</div>
+""" + vcol([('Ataque', 'Enviar a verificar_t o identificar_t una plantilla robada, multiplicada por un número cualquiera'),
+            ('Causa', 'El control compara si los vectores son idénticos; el coseno no cambia al escalar el vector'),
+            ('Mitigación', 'No exponer las funciones de vector a clientes no confiables y comparar los vectores ya normalizados')]),
+      'Vulnerabilidad H3.1 del informe (TM03), de severidad alta. En la diapositiva de protección presentamos como defensa que las funciones que reciben un vector rechazan la copia exacta de una plantilla inscrita. La comprobación usa np.array_equal: solo detecta el vector idéntico. Multiplicar la plantilla por cualquier número positivo deja el coseno en 1,0 y salta el control en las 50 identidades; también un cambio en el último decimal de una componente o un ruido mínimo. Incluso reenviar el vector original en float64 pasa, porque el catálogo lo guarda redondeado a float32. Mitigación de los evaluadores: no exponer verificar_t ni identificar_t a clientes no confiables, comparar sobre el vector normalizado y usar plantillas cancelables.',
+      'Evaluación recibida · 0:30–1:00', crumb='Evaluación recibida')
+
+def vrowimg(e, top, a, b, titulo, texto, valor):
+    return f"""<div class="abs" data-s="{e}" style="left:96px;top:{top}px;width:680px;display:flex;gap:12px;align-items:flex-start">
+  <div><img class="face" src="img/{a}" style="width:105px;height:236px;object-fit:cover" alt="Foto original"><p class="p22" style="font-size:17px;margin-top:2px">Original</p></div>
+  <div><img class="face" src="img/{b}" style="width:105px;height:236px;object-fit:cover" alt="Foto modificada"><p class="p22" style="font-size:17px;margin-top:2px">Modificada</p></div>
+  <div style="margin-left:14px;width:420px"><p class="h30">{titulo}</p><p class="p22" style="margin-top:6px">{texto}</p><p class="meter-v rose" style="margin-top:10px">{valor}</p></div>
+</div>"""
+slide(head('Vulnerabilidad 3: Master Face y evasión', 'Detectada por el grupo evaluador, <b>severidad alta</b>. Con los pesos públicos, una foto se modifica para que el sistema la acepte <b>como varias personas a la vez</b>, o para que <b>no reconozca a quien sí está inscrito</b>.') + '<div class="dia a fade" style="--i:2">' + vrowimg(1, 262, 'aud_master_orig.png', 'aud_master_adv.png', 'Master Face', 'Una sola foto aceptada a la vez como Christian Bale, Keanu Reeves y Temuera Morrison', '3 personas') + vrowimg(2, 540, 'aud_dodge_orig.png', 'aud_dodge_adv.png', 'Evasión', 'Keanu Reeves deja de ser reconocido con un cambio invisible: de 0,632 a −0,044', '20 de 20 casos') + '</div>' + vcol([
+            ('Ataque', 'Optimizar la foto con los pesos de TransFace-B: hacia varias identidades a la vez, o lejos de la propia'),
+            ('Resultado', 'Evasión en todos los casos, también con el sistema completo. La Master Face funciona, aunque su perturbación ya se ve'),
+            ('Mitigación', 'Captura en vivo con prueba de vida y detección de ejemplos adversariales')]),
+      'Vulnerabilidad H2.2 del informe (TM02), de severidad alta. Tiene dos partes. Evasión (dodging): con una perturbación invisible, de como mucho 4/255 u 8/255 por píxel, una persona inscrita deja de ser reconocida; Keanu Reeves pasa de 0,632 a −0,044 con el sistema completo, e identificar devuelve que no está inscrito. Funcionó en 20 de 20 configuraciones (5 personas, dos niveles de perturbación, recorte y sistema completo), y RetinaFace sigue detectando la cara. Sirve, por ejemplo, para que alguien de una lista de control pase desapercibido. Master Face: una única imagen optimizada contra toda la galería se acepta a la vez como varias identidades: 4 de 50 con las funciones de cara recortada y 3 de 50 con el sistema completo (Christian Bale, Keanu Reeves y Temuera Morrison), aunque en este último caso la perturbación es grande (48/255) y se nota. La cobertura es modesta, del 6 al 8 % de la galería, porque las identidades están bien separadas en el espacio de 512 dimensiones.',
+      'Evaluación recibida · 1:00–1:30', crumb='Evaluación recibida', scene='dia')
+
+mcol = lambda e, img, t, sub, val: f'<div class="col l" data-s="{e}" style="width:210px"><img class="face" src="img/{img}" style="width:210px;height:210px;object-fit:cover" alt="{t}"><p class="h30" style="margin-top:12px;font-size:26px">{t}</p><p class="p22">{sub}</p>{val}</div>'
+slide(head('Vulnerabilidad 4: <i>morphing</i>', 'Detectada por el grupo evaluador, <b>severidad media-alta, confirmada solo en parte</b>. Una cara <b>mezcla de dos personas</b> se acepta <b>como las dos a la vez</b>: el ataque del pasaporte compartido.') + '<div class="dia a fade" style="--i:2"><div class="abs" style="left:96px;top:270px;width:690px;display:flex;justify-content:space-between">'
+      + mcol(1, 'aud_morph_a.png', 'Salma Hayek', 'persona A', '')
+      + mcol(3, 'aud_morph_ab.png', 'Mezcla al 50 %', 'aceptada como las dos', '<p class="meter-v rose" style="margin-top:6px;font-size:32px">0,602 y 0,474</p>')
+      + mcol(2, 'aud_morph_b.png', 'Tini', 'persona B', '') + '</div></div>'
+      + vcol([('Ataque', 'Mezclar dos caras alineadas por sus cinco puntos y usar la mezcla como consulta o inscribirla'),
+              ('Resultado', 'Aceptación doble con Salma Hayek y Tini. Inscrita la mezcla, uno suplanta al otro en 5 de 6 pares, sin alarma'),
+              ('Limitaciones', 'Solo 1 de 6 pares, el más parecido; con fotos independientes al inscribir, 0 de 30. Generador simple con artefactos visibles'),
+              ('Mitigación', 'Detector de morphing en la inscripción y fotos tomadas en vivo')], gap=18, size='p22'),
+      'Vulnerabilidad H1.1 del informe (TM01), de severidad media-alta y confirmada solo en parte. El morphing mezcla dos caras en una sola imagen; es el ataque clásico en el que dos personas comparten un mismo pasaporte. Los evaluadores mezclaron 6 parejas no emparentadas con distintos porcentajes. Resultado positivo: con la pareja más parecida, Salma Hayek y Tini (similitud base 0,230), la mezcla al 50 % se acepta a la vez como las dos (0,602 y 0,474), y también al 65 %; y al inscribir una mezcla, la foto de control de un donante se acepta como el otro en 5 de 6 parejas, sin ninguna alarma, porque el sistema no tiene detector de morphing. Limitaciones, que conviene decir: la doble aceptación solo se logró con 1 de las 6 parejas, la más parecida; en el escenario del pasaporte, con fotos de control independientes, la doble aceptación fue de 0 de 30; y el generador era sencillo, una triangulación sobre solo 5 puntos con artefactos visibles (efecto fantasma). Los impostores directos sin mezcla nunca se aceptaron (máximo 0,265). Los evaluadores advierten de que un morphing denso o generativo podría funcionar mejor.',
+      'Evaluación recibida · 1:30–2:00', crumb='Evaluación recibida', scene='dia')
 
 slide(head('Conclusiones') + f'''
 <div class="abs a" style="--i:1;left:96px;top:200px;width:980px">
   {li('✓', 'RetinaFace localiza la cara y sus cinco puntos; con ellos se alinea la cara que recibe TransFace-B')}
   {li('✓', 'TransFace-B separa identidades: ninguna falsa aceptación entre personas distintas que no sean gemelas')}
-  {li('✓', 'Las plantillas se guardan cifradas y autenticadas')}
+  {li('✓', 'El catálogo de plantillas se guarda cifrado y autenticado')}
   {li('✗', 'Sin prueba de vida, se aceptan gemelos, retratos generados por IA y modelos 3D', 'rose')}
-  {li('✗', 'Las fotos de inscripción se archivan sin cifrar', 'rose')}
+  {li('✗', 'Sin detector de <i>morphing</i>, una cara mezclada se inscribe sin alarma', 'rose')}
+  {li('✗', 'Una perturbación invisible en la foto permite suplantar a otra persona', 'rose')}
 </div>
 <div class="a fade" style="--i:2">{pose(1124, 200, 380)}</div>
-''', 'Cierre en 15 segundos y, después, turno de preguntas. Mejoras prioritarias: una prueba de vida y el cifrado de las fotos archivadas.', 'Cierre', bare=True)
+''', 'Cierre en 15 segundos y, después, turno de preguntas. Mejoras prioritarias, coincidentes con la auditoría: una prueba de vida o captura controlada, un detector de morphing en la inscripción, no exponer las funciones de vector a clientes no confiables y no archivar las fotos en claro.', 'Cierre', bare=True)
 
 exec(open(D + 'h_tail.py').read())
