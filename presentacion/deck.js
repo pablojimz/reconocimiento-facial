@@ -67,7 +67,7 @@
   /* ---------------- Escenas 3D en lienzo ---------------- */
   function conv(c) {
     const [x, W, H] = canvas2d(c), t0 = performance.now();
-    const a = new Image(), b = new Image(); a.src = 'img/det_maeb.jpg'; b.src = 'img/maeb_bordes.png';
+    const a = new Image(), b = new Image(); a.src = c.dataset.src || 'img/det_maeb.jpg'; b.src = c.dataset.edge || 'img/maeb_bordes.png';
     const K = 36, S = 18, cols = Math.floor((W - K) / S) + 1, rows = Math.floor((H - K) / S) + 1, N = cols * rows, T = 22;
     raf((t) => {
       if (!a.complete || !b.complete) return;

@@ -74,6 +74,7 @@ def brujula(cx, cy, R=165):
     o.append('</svg>')
     return ''.join(o)
 
+MAEB2 = json.load(open(D + 'maeb2.json'))
 # ================================================================== 1 portada
 slide(f'''
 <div class="hd" style="right:640px">
@@ -81,10 +82,10 @@ slide(f'''
   <p class="p26 a" style="--i:1;margin-top:28px">Sistemas Biométricos. Grupo Maeb</p>
   <p class="p26 a" style="--i:2;margin-top:12px">Rafael Expósito Muñoz, Jesús Martínez Ortiz, Pablo Jiménez Castro y Javier Martín Jurado</p>
 </div>
-{vecsvg('covVec', 96, 640, w=760, h=110)}
-<p class="p22 abs a" style="--i:4;left:96px;top:762px">Plantilla de 512 valores obtenida de la foto de inscripción de Maeb</p>
-{faceobj('cov', 1084, 160, 420)}
-''', 'Presentación (unos 15 segundos). La animación resume el sistema con la foto de inscripción de Maeb: RetinaFace dibuja la caja y los cinco puntos, la cara se alinea a 112 × 112 píxeles, TransFace la divide en 144 parches y devuelve la plantilla de 512 valores que aparece a la izquierda. Orden: sistema, RetinaFace, TransFace-B, evaluación propia y evaluación recibida.',
+{vecsvg('covVec', 96, 640, w=760, h=110, tpl=MAEB2['tpl'])}
+<p class="p22 abs a" style="--i:4;left:96px;top:762px">Plantilla de 512 valores obtenida de esta foto de Maeb</p>
+{faceobj('cov', 1084, 160, 420, det=MAEB2, photo='img/maeb2.jpg', aligned='img/maeb2_alineada.png', conf='0,9987')}
+''', 'Presentación (unos 15 segundos). La animación resume el sistema con otra foto de Maeb, distinta de la inscrita (el sistema la identifica como Maeb con 0,627): RetinaFace dibuja la caja y los cinco puntos, la cara se alinea a 112 × 112 píxeles, TransFace la divide en 144 parches y devuelve la plantilla de 512 valores que aparece a la izquierda. Orden: sistema, RetinaFace, TransFace-B, evaluación propia y evaluación recibida.',
       'Portada', scene='cover', bare=True)
 
 # ================================================================== 2 sistema
@@ -121,7 +122,7 @@ def slab(x, y, w, h, d, fill, stroke, s, label=''):
 
 def rf_diagram():
     o = ['<svg class="dia" id="rfDia" style="left:96px;top:250px" width="1408" height="380" viewBox="0 0 1408 380" aria-label="Arquitectura de RetinaFace: red base, pirámide, módulos de contexto y cabezas">', DEFS]
-    o.append('<g data-s="1"><image href="img/det_maeb.jpg" x="0" y="60" width="220" height="264"/><text class="ts" x="0" y="352">Ejemplo: filtro de bordes 3 × 3</text></g>')
+    o.append('<g data-s="1"><image href="img/maeb2.jpg" x="0" y="60" width="220" height="264"/><text class="ts" x="0" y="352">Ejemplo: filtro de bordes 3 × 3</text></g>')
     o.append('<path data-s="1" class="arw" d="M228 206 L262 206"/>')
     C = [(270, 290, 180, 'C3'), (288, 200, 150, 'C4'), (306, 110, 120, 'C5')]
     P = [(570, 290, 180, 'P3'), (588, 200, 150, 'P4'), (606, 110, 120, 'P5')]
@@ -153,7 +154,7 @@ caps = [('Red base', 'Sus filtros recorren la foto y extraen bordes y rasgos; la
 cc = ''.join(f'<div class="a" style="--i:{i+3}"><p class="h30">{t}</p><p class="p22" style="margin-top:6px">{b}</p></div>' for i, (t, b) in enumerate(caps))
 slide(head('Arquitectura de RetinaFace', 'RetinaFace es un detector de <b>una sola etapa</b>: en una pasada por la red indica <b>dónde hay caras</b>, con qué confianza y dónde están sus <b>cinco puntos</b>. El sistema usa la versión con ResNet-50.') + f'''
 <div class="a fade" style="--i:2">{rf_diagram()}</div>
-<canvas class="abs a fade" style="--i:2;left:96px;top:310px" id="cvConv" width="220" height="264" aria-label="Un filtro de 3 × 3 recorre la foto de Maeb y la convierte en un mapa de bordes"></canvas>
+<canvas class="abs a fade" style="--i:2;left:96px;top:310px" id="cvConv" width="220" height="264" data-src="img/maeb2.jpg" data-edge="img/maeb2_bordes.png" aria-label="Un filtro de 3 × 3 recorre la foto de Maeb y la convierte en un mapa de bordes"></canvas>
 <div class="abs" style="left:96px;top:670px;width:1408px;display:grid;grid-template-columns:repeat(4,1fr);gap:40px">{cc}</div>
 ''', 'Pirámide: las últimas capas de la ResNet saben que algo es una cara pero con poca resolución; las primeras conservan el detalle fino. El camino descendente amplía ×2 el mapa profundo y lo suma al más fino, y cada nivel busca un tamaño de cara: anclas de 16 y 32 px en P3, 64 y 128 en P4, 256 y 512 en P5. Sobre la foto se ve un filtro convolucional de 3 × 3 que la recorre y la transforma en un mapa de bordes; es un ejemplo ilustrativo (filtro de Sobel), no un filtro extraído de la red. La red base aplica miles de filtros aprendidos de este tipo. Arquitectura, animación basada en la figura 2 del artículo y ajustada a la implementación usada: ResNet-50 con tres niveles de pirámide (P3 a P5); el artículo describe cinco (P2 a P6). Cada parte se explica por su función. Las anclas son cajas de referencia de tamaño fijo colocadas en cada posición de cada nivel. La rama de malla 3D solo existe en el artículo durante el entrenamiento: reconstruye la forma de la cara, la proyecta en 2D y la compara píxel a píxel con la foto; la implementación usada no la incluye. Según el artículo, con el mismo reconocedor, sustituir MTCNN por RetinaFace sube la precisión en CFP-FP de 98,37 % a 99,49 % y la TAR en IJB-C con FAR 10⁻⁶ de 88,29 % a 89,59 %.',
       'RetinaFace · 0:00–1:10', crumb='RetinaFace', scene='rf')
@@ -480,7 +481,7 @@ slide(head('Conclusiones') + f'''
   {li('✗', 'Sin detector de <i>morphing</i>, una cara mezclada se inscribe sin alarma', 'rose')}
   {li('✗', 'Una perturbación invisible en la foto permite suplantar a otra persona', 'rose')}
 </div>
-<div class="a fade" style="--i:2">{pose(1124, 200, 380)}</div>
+<div class="a fade" style="--i:2">{pose(1124, 200, 380, det=MAEB2, photo='img/maeb2.jpg', aligned='img/maeb2_alineada.png')}</div>
 ''', 'Cierre en 15 segundos y, después, turno de preguntas. Mejoras prioritarias, coincidentes con la auditoría: una prueba de vida o captura controlada, un detector de morphing en la inscripción, no exponer las funciones de vector a clientes no confiables y no archivar las fotos en claro.', 'Cierre', bare=True)
 
 exec(open(D + 'h_tail.py').read())

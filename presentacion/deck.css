@@ -414,3 +414,4 @@ svg.dia .ts { font-size: 18px; font-weight: 500; fill: var(--on-surface-variant)
 #keyChain { align-items: flex-start; }
 #keyChain .ar { width: auto; height: auto; background: none !important; font: 600 34px/1 var(--body); color: var(--rose); padding: 0 18px; margin-top: -2px; transition: color .35s; }
 #keyChain .ar.act { color: var(--primary); }
+.scoretag { white-space: nowrap; }
