@@ -64,13 +64,67 @@
     });
   };
 
+  /* Cifra que sube hasta su valor. Anima el primer número distinto de cero del texto
+     («49 de 50», «0 de 2352», «0,887») y respeta la coma decimal y el signo menos. */
+  const countText = (el, dur = 1100, delay = 0, done) => {
+    if (!el) return;
+    if (el.dataset.txt == null) el.dataset.txt = el.textContent;
+    const txt = el.dataset.txt, parts = txt.split(/(−?\d+(?:,\d+)?)/), from = +(el.dataset.from || 0);
+    const val = (s) => parseFloat(s.replace('−', '-').replace(',', '.'));
+    const k = parts.findIndex((s, i) => i % 2 && val(s) !== 0);
+    onLeave(() => (el.textContent = txt));
+    if (k < 0 || reduced) { el.textContent = txt; if (done) later(done, delay); return; }
+    const v = val(parts[k]), dec = (parts[k].split(',')[1] || '').length;
+    const draw = (e) => { const c = from + (v - from) * e, r = Math.abs(c).toFixed(dec); const q = parts.slice(); q[k] = (c < 0 && +r ? '−' : '') + r.replace('.', ','); return q.join(''); };
+    el.textContent = draw(0);
+    later(() => {
+      const t0 = performance.now();
+      raf((now) => { const p = Math.min(1, (now - t0) / dur); el.textContent = p < 1 ? draw(1 - Math.pow(1 - p, 3)) : txt; if (p >= 1 && done) done(); return p < 1; });
+    }, delay);
+  };
+
+  const hit = (el, cls) => { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); onLeave(() => el.classList.remove(cls)); };
+
+  /* Detector que busca una cara y no la encuentra: saltos de la caja por la foto */
+  const seekFace = (box, t) => {
+    const P = [[18, 8, 52, 40], [40, 30, 46, 36], [8, 44, 50, 34], [30, 14, 58, 46], [24, 22, 52, 44]];
+    onLeave(() => box.classList.remove('on', 'fail'));
+    P.forEach(([l, tp, w, h], i) => later(() => {
+      Object.assign(box.style, { left: l + '%', top: tp + '%', width: w + '%', height: h + '%' });
+      box.classList.add('on');
+    }, t + i * 230));
+    later(() => box.classList.add('fail'), t + P.length * 230);
+  };
+
+  /* Veredicto por tarjeta: la lectura recorre la foto, el medidor se llena y cae el sello */
+  const judge = (gap) => {
+    const cards = $$('.slide.on .pair');
+    const bars = (c) => $$('.meter.seq b', c);
+    onLeave(() => cards.forEach((c) => {
+      $$('.shot', c).forEach((e) => e.classList.remove('scanning'));
+      $$('.stamp', c).forEach((e) => e.classList.remove('in'));
+      bars(c).forEach((b) => (b.style.width = b.dataset.v + '%'));
+    }));
+    onLeave(() => cards.forEach((c) => c.classList.remove('hit')));
+    cards.forEach((c, i) => {
+      const t = 400 + i * gap;
+      bars(c).forEach((b) => (b.style.width = '0'));
+      $$('.cnt', c).forEach((e) => countText(e, 1000, t + 650));
+      later(() => $$('.shot', c).forEach((e) => e.classList.add('scanning')), t);
+      const sk = $('.seek', c); if (sk) seekFace(sk, t + 80);
+      later(() => bars(c).forEach((b) => (b.style.width = b.dataset.v + '%')), t + 650);
+      later(() => $$('.meter.seq', c).forEach((m) => { if (+$('b', m).dataset.v >= 40.6) hit(m, 'cross'); }), t + 1050);
+      later(() => { $$('.stamp', c).forEach((e) => e.classList.add('in')); hit(c, 'jolt'); c.classList.add('hit'); }, t + 1550);
+    });
+  };
+
   /* ---------------- Escenas 3D en lienzo ---------------- */
   function conv(c) {
     const [x, W, H] = canvas2d(c), t0 = performance.now();
     const a = new Image(), b = new Image(); a.src = c.dataset.src || 'img/det_maeb.jpg'; b.src = c.dataset.edge || 'img/maeb_bordes.png';
     const K = 36, S = 18, cols = Math.floor((W - K) / S) + 1, rows = Math.floor((H - K) / S) + 1, N = cols * rows, T = 22;
     raf((t) => {
-      if (!a.complete || !b.complete) return;
+      if (!a.naturalWidth || !b.naturalWidth) return; /* sin cargar o rota */
       const i = Math.floor((t - t0) / T) % (N + 70), j = Math.min(i, N - 1), r = Math.floor(j / cols), q = j % cols;
       x.clearRect(0, 0, W, H); x.drawImage(a, 0, 0, W, H);
       x.save(); x.beginPath();
@@ -296,8 +350,8 @@
         [2500, () => { step(2); f.classList.add('s-align'); }], [3300, () => f.classList.add('s-grid')],
         [4100, () => { step(3); v.classList.add('on'); }],
         [5900, () => { step(4); beam.style.opacity = 1; cmp.classList.add('s1'); }],
-        [6600, () => cmp.classList.add('s2')], [8000, () => cmp.classList.add('s3')],
-        [8900, () => { cmp.classList.add('s4'); res.classList.add('on'); step(5); }]], 13500);
+        [6600, () => cmp.classList.add('s2')], [7300, () => cmp.classList.add('s3')],
+        [9300, () => { cmp.classList.add('s4'); step(5); }], [10000, () => res.classList.add('on')]]);
     },
     cycle() {
       const fr = $$('.slide.on .cyc > *'); let i = 0;
@@ -319,7 +373,7 @@
       const arrow = (x1, y1, x2, y2, col) => { const a = Math.atan2(y2 - y1, x2 - x1); x.strokeStyle = col; x.fillStyle = col; x.lineWidth = 3.5; x.beginPath(); x.moveTo(x1, y1); x.lineTo(x2 - 12 * Math.cos(a), y2 - 12 * Math.sin(a)); x.stroke(); x.beginPath(); x.moveTo(x2, y2); x.lineTo(x2 - 18 * Math.cos(a - .4), y2 - 18 * Math.sin(a - .4)); x.lineTo(x2 - 18 * Math.cos(a + .4), y2 - 18 * Math.sin(a + .4)); x.closePath(); x.fill(); };
       onLeave(() => rows.forEach((r) => r.classList.remove('on')));
       raf((now) => {
-        if (!img.complete) return;
+        if (!img.naturalWidth) return; /* sin cargar o rota */
         const T = reduced ? CROP + 2000 : (now - t0) % PER;
         const k1 = ez((T - st[0]) / dur), k2 = ez((T - st[1]) / dur), k3 = ez((T - st[2]) / dur), kc = cl((T - CROP) / 900);
         const ph = T >= CROP ? -1 : T >= st[2] - 400 ? 2 : T >= st[1] - 400 ? 1 : T >= st[0] - 400 ? 0 : -1;
@@ -389,6 +443,44 @@
       let seed = 3; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
       all.forEach((d) => later(() => d.classList.remove('off'), 300 + rnd() * 2600));
       later(() => anns.forEach((a) => { a.style.transition = 'opacity .4s'; a.style.opacity = 1; }), 3800);
+    },
+    design() { $$('.slide.on .cnt').forEach((e, i) => countText(e, 1500, 150 + i * 140, () => hit(e, 'punch'))); },
+    results() {
+      const rows = $$('.slide.on tr.rw'), hl = rows.find((r) => r.classList.contains('hl')), gap = 380;
+      onLeave(() => rows.forEach((r) => r.classList.remove('in', 'sweep')));
+      rows.forEach((r, i) => {
+        later(() => r.classList.add('in'), 250 + i * gap);
+        $$('.cnt', r).forEach((e) => countText(e, 900, 250 + i * gap));
+      });
+      if (hl) { later(() => hl.classList.add('sweep'), 250 + rows.length * gap + 250); later(() => $$('.cnt', hl).forEach((e) => hit(e, 'punch')), 250 + rows.length * gap + 900); }
+    },
+    impost() { judge(1250); },
+    errors() { judge(950); },
+    adv() {
+      const w = $('.slide.on .wipe'), d = $('.slide.on .diffimg'), tag = $('.slide.on .idtag'), row = w.closest('.abs');
+      onLeave(() => { w.classList.remove('in'); d.classList.remove('in'); tag.classList.remove('flip'); });
+      later(() => w.classList.add('in'), 700);
+      later(() => hit(tag, 'glitch'), 2250);
+      later(() => { tag.classList.add('flip'); hit(w, 'flashing'); hit(row, 'jolt'); }, 2550);
+      later(() => d.classList.add('in'), 2750);
+      countText($('.slide.on b.cnt'), 1400, 2550);
+    },
+    copy() {
+      const v = $$('.slide.on .verdict'), gap = 800;
+      onLeave(() => v.forEach((e) => e.classList.remove('in')));
+      v.forEach((e, i) => later(() => { e.classList.add('in'); if (i) hit(e.parentElement, 'jolt'); }, 900 + i * gap));
+      const n = $('.slide.on p.cnt');
+      countText(n, 1300, 900 + v.length * gap + 150, () => hit(n, 'punch'));
+    },
+    concl() {
+      const items = $$('.slide.on .rvl .li2'), f = $('#concFace');
+      const reset = () => { items.forEach((e) => e.classList.remove('in')); f.className = 'faceobj'; };
+      onLeave(reset); reset();
+      items.forEach((e, i) => later(() => e.classList.add('in'), 250 + i * 600));
+      later(() => f.classList.add('s-box'), 500);
+      later(() => f.classList.add('s-lm'), 1400);
+      later(() => f.classList.add('s-align'), 2600);
+      later(() => f.classList.add('s-grid'), 3600);
     }
   };
 
@@ -399,7 +491,7 @@
     cs.forEach((c) => later(() => c.classList.add('off'), +c.dataset.t || 1200));
   };
   const fillMeters = (slide) => {
-    const ms = $$('.meter b', slide);
+    const ms = $$('.meter:not(.seq) b', slide);
     ms.forEach((b) => (b.style.width = '0'));
     later(() => ms.forEach((b, i) => later(() => (b.style.width = b.dataset.v + '%'), i * 160)), 450);
   };
@@ -432,7 +524,13 @@
     const viaPortal = next.hasAttribute('data-section') && !back && !instant && cur >= 0;
     next.style.setProperty('--d', viaPortal ? '700ms' : '0ms');
     if (back) { next.classList.add('back'); void next.offsetWidth; }
+    /* Al volver a una diapositiva, lo que quedó a medias de la visita anterior vuelve a su estado
+       inicial sin transición; la entrada de los elementos .a se anima igual */
+    next.classList.add('snap');
+    $$('.dia [data-s]', next).forEach((e) => e.classList.remove('on', 'cur'));
     next.classList.add('on');
+    void next.offsetWidth;
+    requestAnimationFrame(() => requestAnimationFrame(() => next.classList.remove('snap')));
     cur = n;
     body.classList.toggle('bare', next.hasAttribute('data-bare'));
     const cr = $('#crumbText'); if (cr) cr.textContent = next.dataset.crumb || '';
