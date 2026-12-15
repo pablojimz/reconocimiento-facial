@@ -1,7 +1,7 @@
 import json, html
 
-OUT = '/home/pablo/cuarto/sistemas_biometricos/reconocimiento-facial/presentacion/index.html'
-REF = '/home/pablo/cuarto/sistemas_biometricos/reconocimiento-facial/outputs/evaluation/reference.json'
+OUT = os.path.join(D, '..', 'index.html')
+REF = os.path.join(D, '..', '..', 'outputs', 'evaluation', 'reference.json')
 TPL = json.load(open(D + 'maeb_t.json'))
 AUG = json.load(open(D + 'datos.json'))
 

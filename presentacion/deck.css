@@ -397,12 +397,17 @@ svg.dia .ts { font-size: 18px; font-weight: 500; fill: var(--on-surface-variant)
 .huella text { opacity: 0; transition: opacity .4s .9s; }
 .huella.on text { opacity: 1; }
 #sysBeam { transition: opacity .4s; }
-.brujula .q, .brujula .gl, .brujula .gl-l, .brujula .cone, .brujula .hit { opacity: 0; transition: opacity .45s var(--std); }
-.brujula .gl { transition-delay: calc(var(--i) * 22ms); }
+.brujula .q, .brujula .cone, .brujula .hit-l { opacity: 0; transition: opacity .45s var(--std); }
 .brujula.s1 .q { opacity: 1; }
-.brujula.s2 .gl, .brujula.s2 .gl-l { opacity: 1; }
-.brujula.s3 .cone { opacity: 1; }
-.brujula.s4 .hit { opacity: 1; }
+.brujula.s2 .cone { opacity: 1; }
+/* Cada plantilla sale de la dirección de la consulta y gira hasta su ángulo real */
+.brujula .gl, .brujula .hit { opacity: 0; transform: rotate(0deg); transition: transform 1.2s var(--emph-dec), opacity .25s linear; transition-delay: calc(var(--i, 0) * 18ms); }
+.brujula.s3 .gl { opacity: .85; transform: rotate(var(--a)); }
+.brujula.s4 .hit { opacity: 1; transform: rotate(var(--a)); transition: transform 1s cubic-bezier(.34, 1.45, .64, 1), opacity .2s linear; transition-delay: 0s; }
+.brujula.s4 .hit-l { opacity: 1; transition-delay: .8s; }
+/* La circunferencia de la huella aparece con sus valores */
+.huella circle { opacity: 0; transition: opacity .4s var(--std); }
+.huella.on circle { opacity: 1; }
 /* Consultas: aparecen en su sitio en vez de caer */
 .sdot { transition: opacity .35s, transform .45s cubic-bezier(.34, 1.56, .64, 1); }
 .sdot.off { opacity: 0; transform: scale(.2); }
@@ -415,3 +420,89 @@ svg.dia .ts { font-size: 18px; font-weight: 500; fill: var(--on-surface-variant)
 #keyChain .ar { width: auto; height: auto; background: none !important; font: 600 34px/1 var(--body); color: var(--rose); padding: 0 18px; margin-top: -2px; transition: color .35s; }
 #keyChain .ar.act { color: var(--primary); }
 .scoretag { white-space: nowrap; }
+
+/* ======================= Animaciones de la evaluación =======================
+   Los estados ocultos solo valen con la diapositiva activa: al salir, todo queda completo. */
+
+/* Resultados: filas de una en una y barrido de la fila clave */
+.dt tr.rw td { transition: opacity .4s var(--std), transform .55s var(--emph-dec), background-size .7s var(--emph); }
+.slide.on .dt tr.rw:not(.in) td { opacity: 0; transform: translateY(18px); }
+.dt tr.hl td { background-image: linear-gradient(var(--primary-container), var(--primary-container)); background-repeat: no-repeat; background-size: 0% 100%; }
+.dt tr.hl.sweep td { background-size: 100% 100%; }
+.dt tr.hl.sweep td:nth-child(2) { transition-delay: 0s, 0s, .2s; }
+.dt tr.hl.sweep td:nth-child(3) { transition-delay: 0s, 0s, .4s; }
+
+/* Suplantaciones y errores: lectura, medidor y sello */
+.shot { position: relative; overflow: hidden; border-radius: 3px; }
+.shot .scan { position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--primary); box-shadow: 0 0 18px 5px rgba(18, 54, 36, .45); opacity: 0; pointer-events: none; }
+.shot.scanning .scan { animation: scan .9s var(--std) forwards; }
+@keyframes scan { 0% { top: 0; opacity: 1; } 88% { opacity: 1; } 100% { top: 100%; opacity: 0; } }
+.stamp { position: absolute; left: 50%; top: 84%; padding: 6px 16px; border: 3.5px solid var(--rose-dark); border-radius: 3px; background: rgba(255, 255, 255, .9); color: var(--rose-dark); font: 700 24px var(--body); white-space: nowrap; pointer-events: none; transform: translate(-50%, -50%) rotate(-8deg); transition: opacity .15s linear, transform .4s cubic-bezier(.34, 1.56, .64, 1); }
+.slide.on .stamp:not(.in) { opacity: 0; transform: translate(-50%, -50%) rotate(-8deg) scale(1.9); }
+
+/* Ataque adversarial: la perturbación cubre la foto sin que se note y la diferencia se enciende */
+.wipe { position: relative; width: 210px; height: 472px; overflow: hidden; border-radius: 3px; }
+.wipe img { position: absolute; left: 0; top: 0; }
+.wipe img.p { clip-path: inset(0 0 0 0); transition: clip-path 1.5s cubic-bezier(.45, 0, .25, 1); }
+.slide.on .wipe:not(.in) img.p { clip-path: inset(0 100% 0 0); transition: none; }
+.wipe .bar { position: absolute; top: 0; bottom: 0; left: 0; width: 4px; margin-left: -2px; background: var(--primary); box-shadow: 0 0 16px 4px rgba(18, 54, 36, .5); opacity: 0; }
+.wipe.in .bar { animation: wbar 1.5s cubic-bezier(.45, 0, .25, 1) forwards; }
+@keyframes wbar { 0% { left: 0; opacity: 1; } 90% { opacity: 1; } 100% { left: 100%; opacity: 0; } }
+.diffimg { transition: opacity .5s var(--std), transform .8s var(--emph-dec); }
+.slide.on .diffimg:not(.in) { opacity: 0; transform: scale(.92); }
+.diffimg.in { animation: amp 1.8s var(--std); }
+@keyframes amp { 0% { filter: brightness(2.6) saturate(1.8); } 100% { filter: none; } }
+
+/* Anti-copia: los veredictos caen de uno en uno */
+.verdict { display: inline-block; transform-origin: 0 50%; transition: opacity .2s linear, transform .45s cubic-bezier(.34, 1.56, .64, 1); }
+.slide.on .verdict:not(.in) { opacity: 0; transform: scale(1.6); }
+
+/* Conclusiones: un punto cada vez y la cara de la portada se procesa de nuevo */
+.rvl .li2 { transition: opacity .4s var(--std), transform .55s var(--emph-dec); }
+.slide.on .rvl .li2:not(.in) { opacity: 0; transform: translateX(32px); }
+.rvl .li2 b.k { display: inline-block; transition: transform .45s cubic-bezier(.34, 1.56, .64, 1) .12s; }
+.slide.on .rvl .li2:not(.in) b.k { transform: scale(0); }
+
+/* ======================= Impactos ======================= */
+@keyframes jolt { 0% { transform: none; } 14% { transform: translate(-7px, 3px) rotate(-.7deg); } 28% { transform: translate(6px, -3px) rotate(.6deg); } 44% { transform: translate(-4px, 2px) rotate(-.3deg); } 60% { transform: translate(3px, -1px); } 78% { transform: translate(-1px, 1px); } 100% { transform: none; } }
+.jolt { animation: jolt .5s cubic-bezier(.36, .07, .19, .97); }
+@keyframes punch { 0% { transform: scale(1); } 35% { transform: scale(1.22); } 65% { transform: scale(.96); } 100% { transform: scale(1); } }
+.punch { display: inline-block; transform-origin: 0 60%; animation: punch .6s cubic-bezier(.2, 0, 0, 1); }
+td.punch { display: table-cell; transform-origin: 100% 50%; text-shadow: 0 0 22px rgba(18, 54, 36, .35); }
+
+/* Sello que cae de golpe con un aro de tinta */
+.stamp { transition: opacity .1s linear, transform .3s cubic-bezier(.2, 1.5, .4, 1); }
+.slide.on .stamp:not(.in) { opacity: 0; transform: translate(-50%, -50%) rotate(-24deg) scale(3.2); }
+.stamp::after { content: ""; position: absolute; inset: -5px; border: 3px solid var(--rose-dark); border-radius: 3px; opacity: 0; }
+.stamp.in::after { animation: ink .7s .22s ease-out; }
+@keyframes ink { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.7); } }
+.pair .shot { transition: box-shadow .5s var(--std); }
+.pair.hit .shot { box-shadow: 0 0 0 4px var(--rose-dark), 0 10px 40px rgba(142, 90, 83, .45); }
+/* El umbral destella cuando la barra lo cruza */
+.meter.cross u { animation: ucross .8s var(--std); }
+@keyframes ucross { 0% { transform: scaleY(1); background: var(--on-surface); } 30% { transform: scaleY(2.6); background: var(--rose-dark); box-shadow: 0 0 14px 4px rgba(142, 90, 83, .6); } 100% { transform: scaleY(1); } }
+
+/* Detector buscando la cara */
+.seek { position: absolute; border: 3px dashed var(--primary); border-radius: 3px; opacity: 0; transition: left .2s var(--emph), top .2s var(--emph), width .2s var(--emph), height .2s var(--emph), opacity .15s; pointer-events: none; }
+.slide.on .seek.on { opacity: 1; }
+.seek.fail { border-color: var(--rose-dark); animation: blink .22s 3; }
+@keyframes blink { 50% { opacity: 0; } }
+.slide.on .seek.fail { opacity: 0; transition: opacity .2s .7s; }
+
+/* Ataque adversarial: la identidad cambia sin que la foto cambie */
+.idtag { position: absolute; left: 10px; right: 10px; bottom: 12px; height: 42px; z-index: 2; }
+.idtag b { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 3px; color: #fff; font: 700 21px var(--body); transition: opacity .08s; }
+.idtag .from { background: var(--primary); }
+.idtag .to { background: var(--rose-dark); opacity: 0; }
+.idtag.flip .from { opacity: 0; }
+.idtag.flip .to { opacity: 1; }
+.idtag.glitch b { animation: tglitch .3s steps(1) 2; }
+@keyframes tglitch { 0% { transform: translate(4px, -2px); filter: drop-shadow(-4px 0 #ff2a6d) drop-shadow(4px 0 #05d9e8); } 25% { transform: translate(-5px, 1px) skewX(10deg); } 50% { transform: translate(2px, 3px); filter: drop-shadow(5px 0 #ff2a6d) drop-shadow(-5px 0 #05d9e8); } 75% { transform: translate(-3px, -2px) skewX(-8deg); } 100% { transform: none; filter: none; } }
+.wipe .flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+.wipe.flashing .flash { animation: wflash .55s ease-out; }
+@keyframes wflash { 0% { opacity: .85; } 100% { opacity: 0; } }
+.diffimg.in { animation: amp 2s var(--std); }
+@keyframes amp { 0% { filter: brightness(3) saturate(2.2) contrast(1.4); transform: scale(1.08); } 40% { transform: scale(.99); } 100% { filter: none; transform: none; } }
+
+/* Entrada a una diapositiva: sin transiciones salvo la entrada de los elementos .a */
+.snap *:not(.a), .snap *:not(.a)::after { transition: none !important; animation: none !important; }
