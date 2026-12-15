@@ -178,10 +178,10 @@ slide(head('Alineación de la cara', 'TransFace-B se entrenó con caras alineada
 
 # ================================================================== 6 TransFace
 caps = [('Parches y codificador', '144 parches de 9 × 9 px; la autoatención relaciona cada parche con todos los demás'),
-        ('Plantilla', '512 valores: es lo único que el sistema guarda y compara'),
+        ('<i>Template</i>', '512 valores: es lo único que el sistema guarda y compara'),
         ('Clasificación', 'Solo durante el entrenamiento: decide entre 360 000 personas y después se descarta')]
 cc = ''.join(f'<div class="a" style="--i:{i+3}"><p class="h30">{t}</p><p class="p22" style="margin-top:6px">{b}</p></div>' for i, (t, b) in enumerate(caps))
-slide(head('Arquitectura de TransFace', 'TransFace-B es un <i>vision transformer</i> (ViT) entrenado con Glint360K. Recibe la cara alineada, la <b>divide en parches</b> y la resume en una <b>plantilla de 512 valores</b>.') + f'''
+slide(head('Arquitectura de TransFace', 'TransFace-B es un <i>vision transformer</i> (ViT) entrenado con Glint360K. Recibe la cara alineada, la <b>divide en parches</b> y la resume en un <b><i>template</i> de 512 valores</b>.') + f'''
 <div class="a fade" style="--i:2">{tf_diagram().replace('style="left:96px;top:180px"', 'style="left:96px;top:236px"')}</div>
 <div class="abs" style="left:96px;top:640px;width:1408px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:40px">{cc}</div>
 ''', 'Arquitectura, animación basada en la figura 3 del artículo. Los parches se aplanan y una capa lineal los convierte en tokens, a los que se suma su posición. El codificador relaciona todos los tokens entre sí. El módulo SE (Squeeze-and-Excitation) resume cada token en un número y, con dos capas totalmente conectadas y una sigmoide, calcula 144 pesos entre 0 y 1. Cada token se multiplica por su peso y la cabeza final calcula los 512 valores con los tokens ya ponderados: esto ocurre también en el sistema, en cada consulta. Los pesos se calculan para cada imagen, así que cada cara tiene su propio mapa de importancia. Al entrenar, DPAP usa además esos pesos para elegir los siete parches dominantes. Por sí solo, el módulo SE mejora poco el resultado (IJB-C con FAR 10⁻⁶: de 86,14 % a 86,26 % en ViT-S). La clasificación entre las personas de Glint360K solo existe al entrenar: obliga a la red a aprender rasgos de identidad y luego se descarta. El módulo SE se explica en la diapositiva siguiente.',
