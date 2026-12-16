@@ -281,18 +281,7 @@ slide(head('DPAP: amplitud y fase', 'DPAP trata cada parche dominante, elegido p
       'TransFace · 1:40–2:00', crumb='TransFace-B', scene='dia')
 
 
-chain = [('Contraseña', 'la introduce el operador'), ('Clave maestra', 'aleatoria; scrypt la protege con la contraseña'),
-         ('Claves derivadas', 'HKDF-SHA-256: una para el catálogo y una por identidad'), ('Plantilla cifrada', 'AES-256-GCM cifra y autentica')]
-ch = '<span class="ar">→</span>'.join(f'<div class="st"><p class="title">{t}</p><p class="body">{b}</p></div>' for t, b in chain)
-slide(head('Protección de las plantillas', 'Las plantillas y el catálogo se guardan <b>cifrados</b>. La contraseña no cifra los datos directamente: <b>desbloquea una clave maestra</b>, de la que se deriva <b>una clave distinta para cada persona</b>.') + f'''
-<div class="chain a abs" id="keyChain" style="--i:2;left:96px;width:1408px;top:280px;--sth:130px">{ch}</div>
-<div class="abs a" style="--i:3;left:96px;top:500px;width:1408px">
-  {li('✓', 'Se rechazan una contraseña incorrecta y los datos cifrados manipulados')}
-  {li('✓', 'Las funciones que reciben un vector rechazan la copia exacta de una plantilla inscrita')}
-  {li('✗', 'Las fotografías de inscripción se archivan sin cifrar, fuera del catálogo', 'rose')}
-</div>
-''', 'Ya se ha visto cómo se obtiene la plantilla; esta diapositiva explica cómo se guarda. Para qué sirve cada pieza. La contraseña solo desbloquea la clave maestra aleatoria; por eso cambiar la contraseña no obliga a recifrar el catálogo. HKDF deriva una clave para el catálogo y otra para cada identidad. AES-256-GCM cifra y además autentica: cualquier modificación se detecta al abrir. La limitación conocida es que las imágenes archivadas se guardan en claro y dependen de los permisos del directorio.',
-      'Almacenamiento · 0:30', crumb='Sistema', scene='crypto')
+
 
 # ================================================================== evaluación
 
@@ -416,6 +405,19 @@ slide(head('Errores con personas inscritas', 'RetinaFace <b>no encontró la cara
       'Evaluación · 2:30–3:00', crumb='Evaluación', scene='errors')
 
 # ================================================================== evaluación recibida
+chain = [('Contraseña', 'la introduce el operador'), ('Clave maestra', 'aleatoria; scrypt la protege con la contraseña'),
+         ('Claves derivadas', 'HKDF-SHA-256: una para el catálogo y una por identidad'), ('Plantilla cifrada', 'AES-256-GCM cifra y autentica')]
+ch = '<span class="ar">→</span>'.join(f'<div class="st"><p class="title">{t}</p><p class="body">{b}</p></div>' for t, b in chain)
+slide(head('Protección de las plantillas', 'Las plantillas y el catálogo se guardan <b>cifrados</b>. La contraseña no cifra los datos directamente: <b>desbloquea una clave maestra</b>, de la que se deriva <b>una clave distinta para cada persona</b>.') + f'''
+<div class="chain a abs" id="keyChain" style="--i:2;left:96px;width:1408px;top:280px;--sth:130px">{ch}</div>
+<div class="abs a" style="--i:3;left:96px;top:500px;width:1408px">
+  {li('✓', 'Se rechazan una contraseña incorrecta y los datos cifrados manipulados')}
+  {li('✓', 'Las funciones que reciben un vector rechazan la copia exacta de una plantilla inscrita')}
+  {li('✗', 'Las fotografías de inscripción se archivan sin cifrar, fuera del catálogo', 'rose')}
+</div>
+''', 'Antes de las vulnerabilidades encontradas por el grupo evaluador, cómo se guardan las plantillas. Para qué sirve cada pieza. La contraseña solo desbloquea la clave maestra aleatoria; por eso cambiar la contraseña no obliga a recifrar el catálogo. HKDF deriva una clave para el catálogo y otra para cada identidad. AES-256-GCM cifra y además autentica: cualquier modificación se detecta al abrir. La limitación conocida es que las imágenes archivadas se guardan en claro y dependen de los permisos del directorio.',
+      'Almacenamiento · 0:30', crumb='Sistema', scene='crypto')
+
 def vcol(rows, gap=30, size='p26'):
     return '<div class="abs" style="left:820px;top:262px;width:684px">' + ''.join(f'<div class="a" style="--i:{i+3};margin-top:{0 if i == 0 else gap}px"><p class="h30{" rose" if t == "Limitaciones" else ""}">{t}</p><p class="{size}" style="margin-top:6px">{b}</p></div>' for i, (t, b) in enumerate(rows)) + '</div>'
 
